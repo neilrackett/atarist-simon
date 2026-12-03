@@ -882,9 +882,16 @@ static void __attribute__((noinline)) profile_log(uint32 now)
 void sys_present(void)
 {
     uint32 groups[2] = { 0, 0 };
-    uint32 t0 = config.profile ? STDL_GetHz38400() : 0;
+    uint32 t0;
     bool gap = false;
 
+    /* the sound's reading, on every pass of the engine's loop: on a
+     * machine slower than the game it does not sleep in sys_delay when
+     * a tick is due, and the speech ran dry while it caught up (44,000
+     * samples starved in the intro on an STE in Hatari). Before the
+     * colours too, which an ST can take a second to choose */
+    sys_sound_service();
+    t0 = config.profile ? STDL_GetHz38400() : 0;
     if (screen == NULL || _screenSurface.pixels == NULL) {
         return;
     }

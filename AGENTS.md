@@ -210,7 +210,11 @@ compare with ScummVM's.
   sound's pace whatever the frame does. Two channels, the speech and
   one effect at a time, each read from its file by the main loop into a
   16K buffer of its own (1.3s), so the VBL never reads a disk; a read of
-  4K or more (`stream_read`) and a music load top both up first.
+  4K or more (`stream_read`) and a music load top both up first. The
+  main loop reads at every pass of AGOS's loop (`sys_present`), not only
+  where it sleeps: a machine slower than the game does not sleep when a
+  tick is due, and the intro's first speech on an STE went without for
+  44,000 samples (3.5s) when only `sys_delay` read.
   STDL's voices would mix in the VBL too, but they cannot stream: a
   voice plays at most 64K and says nothing of where it is.
 - **Summed and clamped**, not `(a+b)>>1` as first planned: the speech
