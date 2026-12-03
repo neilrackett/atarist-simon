@@ -1,0 +1,73 @@
+/*
+ * Copyright (C) 2026 Neil Rackett
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/*
+ * quant.h: an ST's 16 colours chosen from the game's 256.
+ *
+ * The game sets 256 logical colours; an ST shows 16. quant_choose picks
+ * the 16 for what is on the screen, weighted by how many pixels show
+ * each colour, and maps every logical colour onto one of them. While
+ * the game only fades those colours (AGOS darkens by taking the same
+ * amount off every channel, and brightens by putting it back),
+ * quant_follow keeps the map and moves the 16 with them, so nothing on
+ * the screen has to be converted again: only the registers change.
+ *
+ * No STDL here: the host tests it as it is.
+ */
+
+#ifndef STREGONE_QUANT_H
+#define STREGONE_QUANT_H
+
+#include "agos.h"
+
+typedef struct Quant {
+    byte map[256];          /* logical colour -> slot 0-15 */
+    byte slot[16 * 3];      /* the slots' colours, 8 bits a channel */
+    byte ref[256 * 3];      /* the logical colours the map was made for */
+    uint32 weight[256];     /* the weights it was made with */
+    int used;               /* slots in use: 0 until the first choice */
+    uint32 since;           /* groups of the picture changed since */
+    byte fresh[256];        /* colours drawn since the last update: the
+                             * presenter sets one for each pixel it
+                             * converts */
+} Quant;
+
+/* what quant_update did */
+enum {
+    QUANT_SAME,             /* nothing */
+    QUANT_REGS,             /* the slots' colours: set the registers */
+    QUANT_REMAP             /* a new map: the registers, and the whole
+                             * picture converted again through map */
+};
+
+/* Choose the 16 for the logical colours rgb (256 triples) weighted by
+ * weight (a count a colour; colours of weight 0 still get the nearest
+ * slot). Slot 0 is kept for colour 0, the border's. */
+void quant_choose(Quant *q, const byte *rgb, const uint32 *weight);
+
+/* Whether rgb is q's reference colours faded (every weighted colour the
+ * same amount darker on every channel, or brightened back towards it,
+ * within a step). If so, the slots follow the fade and it returns true;
+ * if not, nothing changes and it returns false, and the caller chooses
+ * again. */
+bool quant_follow(Quant *q, const byte *rgb);
+
+/* The pixels' counts, a colour each: every pixel of every fourth row
+ * of a w by h byte-a-pixel picture, added to weight. */
+void quant_count(const byte *pixels, int w, int h, int pitch, uint32 *weight);
+
+/* An ST's screen, once a frame, after the picture is converted: rgb
+ * the logical colours, target the colours a fade that starts now is
+ * heading for (NULL if none), changed whether rgb changed since the
+ * last call, groups how many 16-pixel groups of the picture changed,
+ * and pixels the picture (320 by 200, a byte a pixel); q->fresh says
+ * which colours those groups had. A fade follows on the registers.
+ * The 16 are chosen again for what is shown for other new colours, for
+ * a colour drawn that the choice did not weigh and that is not black
+ * now, and for a picture mostly new under colours not faded to dark. */
+int quant_update(Quant *q, const byte *rgb, const byte *target, bool changed,
+                 uint32 groups, const byte *pixels);
+
+#endif /* STREGONE_QUANT_H */

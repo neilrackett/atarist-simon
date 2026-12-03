@@ -47,7 +47,7 @@ it, checks and copies the game's files, and compiles
 | `STCMD_NO_TTY=1 stcmd make` | compiles `dist/STREGONE.TOS`, and STDL's libcmini archive into `build/stdl`, then checks for libgcc's arithmetic |
 | `make data` | checks and copies the game's files into `dist/DATA` |
 | `make play` | `build.sh`, then the program in a Hatari window |
-| `make test` | `build.sh`, then the smoke test in Hatari ([Testing](testing.md)) |
+| `make test` | `build.sh`, then the intro test in Hatari ([Testing](testing.md)) |
 | `make clean` | removes `build` and the program |
 
 `dist` holds only what the Atari needs: copy `STREGONE.TOS` and its

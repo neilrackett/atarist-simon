@@ -16,14 +16,15 @@ STE and `etos512uk.img` for a TT or a Falcon, from
 ## Running a script
 
 ```
-tools/test_hatari.sh smoke                 # an ST, a TT and a Falcon
-tools/test_hatari.sh smoke ste megaste     # other machines
-make test                                  # build.sh, then smoke
+tools/test_hatari.sh intro                 # an ST, a TT and a Falcon
+tools/test_hatari.sh intro ste megaste     # other machines
+make test                                  # build.sh, then intro
 ```
 
 Each run starts `dist/STREGONE.TOS` with `dist` as the drive, through
 STDL's driver (`extern/stdl/tests/hatari/run.sh`), fast-forwarded
-(`FF=off` for real time). Its console's log and screenshots go to
+(`FF=off` for real time). Its console's log (`console.txt`), the program's own
+`STREGONE.LOG` (`log.txt`) and the screenshots go to
 `tmp/runs/NAME-MACHINE`, and each machine's lines from STREGONE are shown
 with whether it passed.
 
@@ -34,18 +35,65 @@ A script is the driver's commands, one a line, with `#` comments:
 | Command | What it does |
 | --- | --- |
 | `waitfor TEXT` | waits until the console has printed TEXT |
+| `waitfile TEXT PATH` | waits until the file PATH holds TEXT; `@DIST@` is the drive, so `@DIST@/STREGONE.LOG` is the program's log |
 | `sleep N` | waits N seconds |
 | `shot` | takes a screenshot |
 | `key VAL`, `keydown VAL`, `keyup VAL` | an ST scancode (0x01 is Esc); a key is `keydown`, `sleep 0.3`, `keyup`, as a press and release in one frame can be lost |
 | `click` | a double left click |
 | `text STR` | types STR |
 | `expect TEXT` | not sent: the run passes only if the console has printed TEXT by its end |
+| `expectlog TEXT` | not sent: the run passes only if `STREGONE.LOG` holds TEXT by its end |
 
 ## The scripts
 
 | Script | What it checks |
 | --- | --- |
-| `smoke` | the screen each machine gives (16 colours on an ST, 256 on a TT or a Falcon), and the game's index read from `DATA\SIMON.GME` |
+| `intro` | the engine starts and plays the start of the intro, in 16 colours on an ST and 256 on a TT or a Falcon; `STREGONE.LOG` gives the memory left once it has started |
 
 `make play` plays the build in a window instead: `MACHINE=st`, `ste` (the
 default), `megaste`, `tt` or `falcon`, and `MONITOR=rgb` or `vga`.
+
+## On the host
+
+The engine also builds for the computer it is written on, headless,
+with ASan and UBSan: the same files, with `tests/host` standing in for
+the machine (`main.c` and `sys_atari.c` left out). It is how the engine
+is checked against ScummVM, and a quicker way than any emulator to see
+a picture. It reads the game's files from `dist/DATA` (`make data`).
+
+```
+make host                                  # build/host/stregone
+make hosttest                              # 125 seconds, seed 1, the trace in tmp/host/trace.txt
+build/host/stregone -n 30000 -d 250        # a picture every quarter second, in tmp/host
+build/host/stregone -q -n 30000 -d 250     # the same in an ST's 16 colours
+```
+
+Time there is virtual: it moves only when the engine waits, so a run
+is the same every time, and as fast as the host can go. The pictures
+are PPM files of what the presenter would show, named by the
+millisecond.
+
+| Option | What it does |
+| --- | --- |
+| `-t` | traces the logic's opcodes and subroutines, as ScummVM's `--debugflags=opcode,subroutine` |
+| `-v`, `-V` | traces the VGA scripts' opcodes (`vga_opcode`), and dumps each script as it starts (`vga_script`) |
+| `-s SEED` | seeds the random numbers (0 if not given) |
+| `-n MS` | quits at MS virtual milliseconds |
+| `-e FILE` | plays the events in FILE, a line each, the time in milliseconds first: `move X Y`, `click X Y`, `rclick X Y`, `key CODE [CH]`, `dump NAME` (a picture) and `quit` |
+| `-d MS`, `-o DIR` | a picture every MS milliseconds, into DIR |
+| `-q` | pictures in an ST's 16 colours, through the quantiser |
+| `-m` | reports any screen write the engine did not mark |
+| `-S` | pretends to have DMA sound, each speech a second long |
+| `-E`, `-P`, `-A` | traces events, palette changes and sound |
+
+### Against ScummVM
+
+ScummVM's trace of the same game comes from `scummvm --random-seed=1
+--debugflags=opcode,subroutine -d 1` (add `vga_opcode` for the VGA
+scripts), with its own start-up lines taken out. The host's `-t -s 1`
+prints the same lines; the first 125 seconds were the same line for
+line, but for a blank first line (December 2026). The VGA traces start
+each line with the tick, which differs; compared without it, they were
+the same for 1,259 lines, until speech, which the host does not play,
+decides how long a script waits.
+

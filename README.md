@@ -19,9 +19,9 @@ game's own data, from the DOS CD version, on any ST with 4MB of RAM:
 ScummVM already plays it on a TT or a Falcon, but needs 16MB or more to
 do so. STregone is built for the machines the game could have come out on.
 
-**Work in progress.** So far STregone checks and copies the game's files,
-and starts on every machine in the screen it will use; it does not play
-the game yet. [AGENTS.md](AGENTS.md) has the design and what is still to
+**Work in progress.** So far STregone plays the start of the intro, in
+16 colours on an ST and 256 on a TT or a Falcon, silent; it cannot be
+played yet. [AGENTS.md](AGENTS.md) has the design and what is still to
 do.
 
 - [Building](docs/building.md): the game's files, and building

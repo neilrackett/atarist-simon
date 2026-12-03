@@ -1,0 +1,20 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# intro: the engine starts and plays the start of the intro; pictures
+# of the Infocom logo, the title and the credits. STREGONE.LOG says
+# how much memory was left once the engine had started.
+waitfor STREGONE:ready
+waitfile STREGONE:started @DIST@/STREGONE.LOG
+sleep 4
+shot
+sleep 4
+shot
+sleep 4
+shot
+sleep 6
+shot
+sleep 6
+shot
+expect STREGONE:ready
+expectlog STREGONE:started

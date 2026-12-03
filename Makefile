@@ -9,8 +9,12 @@
 #                               converted into dist/DATA (tools/convert.py)
 #   make play                   host: build.sh, then the program in a Hatari
 #                               window (MACHINE=st, ste, tt or falcon)
-#   make test                   host: build.sh, then a headless smoke run in
+#   make test                   host: build.sh, then the intro run headless in
 #                               Hatari, with screenshots in tmp/runs
+#   make host                   host: the engine built for the host, headless
+#                               (build/host/stregone, tests/host), with ASan
+#   make hosttest               host: that build run through the game's first
+#                               125 seconds, seed 1, its trace in tmp/host
 #   make libcallcheck           libgcc arithmetic in the program's objects
 #   make clean
 #
@@ -38,20 +42,23 @@ STDLOBJ = $(abspath $(BUILD)/stdl/obj)
 # -m68000 is the floor: one program for a plain ST and every machine
 # after it. libcmini, not mintlib: about 100K smaller, and the program
 # needs only stdio, stdlib, string and the GEMDOS bindings.
+# -fno-common: a global defined in two files fails the link (agos.h
+# declares them all, state.c defines them).
 CFLAGS  = -O2 -fomit-frame-pointer -std=gnu99 -m68000 -Wall -Wextra \
-          -Wno-unused-parameter -MMD -MP \
+          -Wno-unused-parameter -fno-common -MMD -MP \
           -I$(STDL)/include -I$(CMINI)/include -Isrc -I$(GEN)
 LINK    = -nostdlib -L$(CMINI)/lib -Wl,--traditional-format \
           $(CMINI)/lib/crt0.o
 
-SRCS    = src/main.c
+# every engine file; sys_atari.c is the machine, main.c the start
+SRCS    = $(wildcard src/*.c)
 OBJS    = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
 
 PROG    = dist/STREGONE.TOS
 ELF     = $(BUILD)/STREGONE.ELF
 
 .DEFAULT_GOAL := all
-.PHONY: all data play test libcallcheck clean FORCE
+.PHONY: all data play test host hosttest libcallcheck clean FORCE
 
 all: $(PROG) libcallcheck
 
@@ -105,15 +112,42 @@ play:
 
 test:
 	./build.sh
-	tools/test_hatari.sh smoke
+	tools/test_hatari.sh intro
+
+# The engine on the host: the same files but the machine's, and
+# tests/host's machine in its place, with the sanitizers
+HOSTCC     ?= cc
+HOSTCFLAGS  = -std=gnu99 -g -O1 -Wall -Wextra -Wno-unused-parameter \
+              -fsanitize=address,undefined -fno-omit-frame-pointer \
+              -Isrc -Itests/host -I$(STDL)/include -I$(GEN)
+HOSTSRCS    = $(filter-out src/main.c src/sys_atari.c,$(SRCS)) \
+              $(wildcard tests/host/*.c)
+HOSTOBJS    = $(patsubst %.c,$(BUILD)/host/%.o,$(HOSTSRCS))
+HOSTPROG    = $(BUILD)/host/stregone
+
+host: $(HOSTPROG)
+
+$(BUILD)/host/%.o: %.c $(GEN)/version.h
+	@mkdir -p $(dir $@)
+	$(HOSTCC) $(HOSTCFLAGS) -MMD -MP -c -o $@ $<
+
+$(HOSTPROG): $(HOSTOBJS)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ $(HOSTOBJS)
+
+hosttest: $(HOSTPROG)
+	@mkdir -p tmp/host
+	$(HOSTPROG) -t -s 1 -n 125000 -o tmp/host > tmp/host/trace.txt
+	@echo "hosttest: $$(wc -l < tmp/host/trace.txt) lines in tmp/host/trace.txt"
 
 # STDL's checker reads an allowlist with no entries as a fault, so until
-# libcalls.allow has one, no call at all is allowed
+# libcalls.allow has one, no call at all is allowed. state.o is only
+# data, which the checker cannot disassemble.
+CODEOBJS = $(filter-out $(OBJDIR)/src/state.o,$(OBJS))
 libcallcheck: $(OBJS)
 	@if grep -q '^[^#]' libcalls.allow; then \
-	    sh $(STDL)/tools/libcalls.sh -a libcalls.allow $(OBJS); \
+	    sh $(STDL)/tools/libcalls.sh -a libcalls.allow $(CODEOBJS); \
 	else \
-	    out=$$(sh $(STDL)/tools/libcalls.sh $(OBJS)) || exit 1; \
+	    out=$$(sh $(STDL)/tools/libcalls.sh $(CODEOBJS)) || exit 1; \
 	    [ -z "$$out" ] || { echo "$$out"; \
 	        echo "*** libgcc arithmetic, and libcalls.allow allows none"; \
 	        exit 1; }; \
@@ -124,3 +158,4 @@ clean:
 	rm -rf $(BUILD) $(PROG)
 
 -include $(OBJS:.o=.d)
+-include $(HOSTOBJS:.o=.d)

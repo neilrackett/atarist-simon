@@ -7,6 +7,26 @@
 #
 # Anything a frame does, per pixel or per sprite, is a bug: use
 # stdl_math.h. Each line says why its calls are not hot.
-#
-# None yet: until a line is added here, `make libcallcheck` allows no
-# call at all.
+
+# the scripts' own arithmetic, once a script line: AGOS divides a
+# negative int16 sign-extended to 32 bits, so a 16-bit divide is wrong
+opcodes.o o_addBox __udivsi3 1      # once a box defined
+opcodes.o o_addBox __umodsi3 1      # once a box defined
+opcodes.o o_div __udivsi3 1         # a script's divide
+opcodes.o o_divf __udivsi3 1        # a script's divide
+opcodes.o o_mod __umodsi3 1         # a script's remainder
+opcodes.o o_modf __umodsi3 1        # a script's remainder
+
+# the interface, when it is drawn, not every frame
+icons.o addArrows __mulsi3 1        # a HitArea index (26-byte structs), once an inventory
+icons.o setupIconHitArea __mulsi3 1 # the same, once an icon
+draw.o displayBoxStars __mulsi3 1   # AGOS's own arithmetic, once a star shown
+window.o openWindow __divsi3 1      # / 6, once a window opened
+string.o printScreenText __divsi3 1 # once a line of speech text laid out
+
+# Elvira 1, 2 and Waxworks only: in the table, never reached by Simon 1
+window.o writeChar __divsi3 1       # Elvira 1's counter
+window.o writeChar __modsi3 1       # Elvira 1's counter
+vga.o vc53_dissolveIn __divsi3 1    # not in Simon 1's VGA table
+vga.o vc54_dissolveOut __divsi3 1   # not in Simon 1's VGA table
+vga.o vc61 __mulsi3 2               # Simon 1 has its own vc61

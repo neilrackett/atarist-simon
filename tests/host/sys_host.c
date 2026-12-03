@@ -1,0 +1,544 @@
+/*
+ * Copyright (C) 2026 Neil Rackett
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/*
+ * sys_host.c: the machine on the host (sys.h), headless and repeatable.
+ *
+ * Time is virtual: it moves only when the engine waits (sys_delay), so
+ * a run is the same run every time, as fast as the host goes. Events
+ * come from a script, each at a time of its own. Frames can be written
+ * out as pictures (PPM), in the game's 256 colours or through the ST's
+ * quantiser, as an ST shows them. host_main.c reads the options.
+ *
+ * The pictures are what the Atari's presenter would show: only the
+ * 16-pixel groups the engine marked (sys_mark) reach them, as only
+ * those are converted there. -m checks it: at each present, any group
+ * of the screen that differs from what was shown and was not marked is
+ * a write the engine forgot to mark, and is reported.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdarg.h>
+#include <string.h>
+#include <ctype.h>
+
+#include "sys.h"
+#include "quant.h"
+#include "host.h"
+
+uint32 sys_frames;
+
+HostOptions host;
+
+static uint32 now;              /* virtual milliseconds */
+static uint32 spins;            /* sys_millis calls since time moved */
+static byte logical[256 * 3];
+static bool colours_changed;
+static Quant quant;
+static byte shown_st[256 * 3];  /* what an ST's registers show a colour as */
+static uint32 next_dump;
+static uint32 marked[200];      /* groups marked: a bit each, 20 a row */
+static byte shown[320 * 200];   /* the picture as the presenter has it */
+static uint32 unmarked_reports;
+static byte target[256 * 3];
+static bool target_set;
+static int mouse_x = 160, mouse_y = 100;
+
+static byte cursor[32 * 32];
+static int cur_w, cur_h, cur_hx, cur_hy;
+static byte cur_key;
+static bool cur_show;
+static byte cur_pal[16 * 3];
+static bool cur_has_pal;
+
+/* --- messages ----------------------------------------------------------- */
+
+void sys_log(const char *fmt, ...)
+{
+    va_list ap;
+
+    fflush(stdout);
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+}
+
+void warning(const char *fmt, ...)
+{
+    va_list ap;
+
+    fflush(stdout);
+    fputs("WARNING: ", stderr);
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+}
+
+void error(const char *fmt, ...)
+{
+    va_list ap;
+
+    fflush(stdout);
+    fprintf(stderr, "ERROR at %ums: ", now);
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+    exit(1);
+}
+
+void assert_bounds(bool ok, const char *file, int line)
+{
+    if (!ok) {
+        error("bounds check failed at %s:%d", file, line);
+    }
+}
+
+/* --- start and end, time ----------------------------------------------- */
+
+bool sys_init(void)
+{
+    next_dump = host.dump_every;
+    return true;
+}
+
+void sys_quit(void)
+{
+    fflush(stdout);
+}
+
+uint32 sys_millis(void)
+{
+    /* a loop that waits on the clock without waiting would never end:
+     * let time creep on */
+    if (++spins > 100000) {
+        spins = 0;
+        now++;
+    }
+    return now;
+}
+
+void sys_delay(uint32 ms)
+{
+    now += ms ? ms : 1;
+    spins = 0;
+}
+
+/* --- pictures ----------------------------------------------------------- */
+
+static void st_colours(void)
+{
+    int i;
+
+    for (i = 0; i < 256; i++) {
+        const byte *s = &quant.slot[quant.map[i] * 3];
+
+        /* the ST's 3 bits a channel, an STE's 4: show 4 */
+        shown_st[i * 3] = (byte)((s[0] & 0xF0) | (s[0] >> 4));
+        shown_st[i * 3 + 1] = (byte)((s[1] & 0xF0) | (s[1] >> 4));
+        shown_st[i * 3 + 2] = (byte)((s[2] & 0xF0) | (s[2] >> 4));
+    }
+}
+
+void host_dump(const char *name)
+{
+    char path[512];
+    const byte *pal = host.st ? shown_st : logical;
+    FILE *f;
+    int x, y;
+
+    if (_screenSurface.pixels == NULL) {
+        return;
+    }
+    if (host.st) {
+        st_colours();
+    }
+    snprintf(path, sizeof(path), "%s/%s.ppm", host.out_dir, name);
+    f = fopen(path, "wb");
+    if (f == NULL) {
+        warning("cannot write %s", path);
+        return;
+    }
+    fprintf(f, "P6\n320 200\n255\n");
+    for (y = 0; y < 200; y++) {
+        for (x = 0; x < 320; x++) {
+            byte c = shown[y * 320 + x];
+            int cx = x - (mouse_x - cur_hx), cy = y - (mouse_y - cur_hy);
+
+            if (cur_show && cx >= 0 && cy >= 0 && cx < cur_w && cy < cur_h
+                && cursor[cy * cur_w + cx] != cur_key) {
+                c = cursor[cy * cur_w + cx];
+                if (cur_has_pal) {
+                    fwrite(&cur_pal[(c & 15) * 3], 1, 3, f);
+                    continue;
+                }
+            }
+            fwrite(&pal[c * 3], 1, 3, f);
+        }
+    }
+    fclose(f);
+}
+
+void sys_mark(int x, int y, int w, int h)
+{
+    uint32 bits;
+    int g0, g1;
+
+    if (x < 0) {
+        w += x;
+        x = 0;
+    }
+    if (y < 0) {
+        h += y;
+        y = 0;
+    }
+    if (x + w > 320) {
+        w = 320 - x;
+    }
+    if (y + h > 200) {
+        h = 200 - y;
+    }
+    if (w <= 0 || h <= 0) {
+        return;
+    }
+    g0 = x >> 4;
+    g1 = (x + w - 1) >> 4;
+    bits = ((1u << (g1 + 1)) - 1) & ~((1u << g0) - 1);
+    while (h--) {
+        marked[y++] |= bits;
+    }
+}
+
+void sys_mark_all(void)
+{
+    sys_mark(0, 0, 320, 200);
+}
+
+/* the presenter's conversion: marked groups that changed reach shown;
+ * how many did */
+static uint32 convert(bool all)
+{
+    uint32 count = 0;
+    int y, g;
+
+    for (y = 0; y < 200; y++) {
+        for (g = 0; g < 20; g++) {
+            const byte *s = _screenSurface.pixels + y * 320 + g * 16;
+            byte *d = shown + y * 320 + g * 16;
+            bool differs = memcmp(s, d, 16) != 0;
+
+            if (!(marked[y] & (1u << g)) && !all) {
+                if (differs && host.check_marks && unmarked_reports < 20) {
+                    unmarked_reports++;
+                    fprintf(stderr, "UNMARKED at %ums: group %d,%d (x %d-%d)\n",
+                            now, g, y, g * 16, g * 16 + 15);
+                }
+                continue;
+            }
+            if (differs || all) {
+                int i;
+
+                memcpy(d, s, 16);
+                count++;
+                for (i = 0; i < 16; i++) {
+                    quant.fresh[s[i]] = 1;
+                }
+            }
+        }
+        marked[y] = 0;
+    }
+    return count;
+}
+
+void sys_present(void)
+{
+    uint32 groups;
+
+    sys_frames++;
+    if (_screenSurface.pixels == NULL) {
+        return;
+    }
+    groups = convert(false);
+    if (host.st) {
+        int r = quant_update(&quant, logical, target_set ? target : NULL,
+                             colours_changed, groups, _screenSurface.pixels);
+
+        if (host.trace_palette && r != QUANT_SAME) {
+            printf("; ST %s at %ums: %u groups, %d slots\n",
+                   r == QUANT_REMAP ? "remap" : "registers", now, groups, quant.used);
+        }
+        if (r == QUANT_REMAP) {
+            convert(true);
+        }
+    }
+    colours_changed = false;
+    target_set = false;
+    if (host.dump_every != 0 && now >= next_dump) {
+        char name[32];
+
+        snprintf(name, sizeof(name), "f%07u", now);
+        host_dump(name);
+        while (next_dump <= now) {
+            next_dump += host.dump_every;
+        }
+    }
+}
+
+void sys_fade_target(const byte *rgb, uint num)
+{
+    if (num > 256) {
+        num = 256;
+    }
+    memcpy(target, logical, sizeof(target));
+    memcpy(target, rgb, num * 3);
+    target_set = true;
+}
+
+void sys_set_palette(const byte *rgb, uint first, uint num)
+{
+    if (first >= 256) {
+        return;
+    }
+    if (first + num > 256) {
+        num = 256 - first;
+    }
+    if (memcmp(&logical[first * 3], rgb, num * 3) != 0) {
+        memcpy(&logical[first * 3], rgb, num * 3);
+        colours_changed = true;
+    }
+    if (host.trace_palette) {
+        printf("; palette %u+%u at %ums\n", first, num, now);
+    }
+}
+
+void sys_set_cursor(const byte *pixels, uint w, uint h, int hotx, int hoty, byte key)
+{
+    if (w > 32) {
+        w = 32;
+    }
+    if (h > 32) {
+        h = 32;
+    }
+    memcpy(cursor, pixels, w * h);
+    cur_w = (int)w;
+    cur_h = (int)h;
+    cur_hx = hotx;
+    cur_hy = hoty;
+    cur_key = key;
+}
+
+void sys_set_cursor_palette(const byte *rgb, uint first, uint num)
+{
+    if (first >= 16) {
+        return;
+    }
+    if (first + num > 16) {
+        num = 16 - first;
+    }
+    memcpy(&cur_pal[first * 3], rgb, num * 3);
+    cur_has_pal = true;
+}
+
+void sys_show_cursor(bool show)
+{
+    cur_show = show;
+}
+
+void sys_warp_mouse(int x, int y)
+{
+    mouse_x = x;
+    mouse_y = y;
+}
+
+/* --- events: a script ----------------------------------------------------
+ *
+ * One event a line: a time in milliseconds, a verb and its arguments,
+ * # for comments. The verbs:
+ *   move X Y       the mouse to X, Y
+ *   click X Y      the mouse there, the left button down, and up 50ms on
+ *   rclick X Y     the same with the right
+ *   key CODE [CH]  a key down and up: CODE agos.h's KEYCODE_ number,
+ *                  CH its character (a letter or a number)
+ *   dump NAME      the screen to NAME.ppm
+ *   quit           the end of the run
+ */
+
+typedef struct Ev {
+    uint32 at;
+    SysEvent e;
+    char dump[32];
+} Ev;
+
+static Ev *evs;
+static int nev, next_ev;
+
+static void add(uint32 at, int type, int x, int y, int code, int ch, const char *dump)
+{
+    Ev *v;
+
+    evs = (Ev *)realloc(evs, sizeof(Ev) * (size_t)(nev + 1));
+    v = &evs[nev++];
+    memset(v, 0, sizeof(*v));
+    v->at = at;
+    v->e.type = type;
+    v->e.x = (int16)x;
+    v->e.y = (int16)y;
+    v->e.kbd.keycode = code;
+    v->e.kbd.ascii = (uint16)ch;
+    if (dump != NULL) {
+        snprintf(v->dump, sizeof(v->dump), "%s", dump);
+    }
+}
+
+static int by_time(const void *a, const void *b)
+{
+    const Ev *x = (const Ev *)a, *y = (const Ev *)b;
+
+    return x->at < y->at ? -1 : x->at > y->at ? 1 : 0;
+}
+
+void host_load_events(const char *path)
+{
+    char line[256];
+    FILE *f = fopen(path, "r");
+    int n = 0;
+
+    if (f == NULL) {
+        fprintf(stderr, "no events file %s\n", path);
+        exit(2);
+    }
+    while (fgets(line, sizeof(line), f) != NULL) {
+        unsigned at;
+        char verb[32], arg[64];
+        int x = 0, y = 0;
+
+        n++;
+        if (line[0] == '#' || sscanf(line, "%u %31s", &at, verb) != 2) {
+            continue;
+        }
+        if (strcmp(verb, "move") == 0 && sscanf(line, "%*u %*s %d %d", &x, &y) == 2) {
+            add(at, SYS_EV_MOUSEMOVE, x, y, 0, 0, NULL);
+        } else if (strcmp(verb, "click") == 0 && sscanf(line, "%*u %*s %d %d", &x, &y) == 2) {
+            add(at, SYS_EV_MOUSEMOVE, x, y, 0, 0, NULL);
+            add(at, SYS_EV_LBUTTONDOWN, x, y, 0, 0, NULL);
+            add(at + 50, SYS_EV_LBUTTONUP, x, y, 0, 0, NULL);
+        } else if (strcmp(verb, "rclick") == 0 && sscanf(line, "%*u %*s %d %d", &x, &y) == 2) {
+            add(at, SYS_EV_MOUSEMOVE, x, y, 0, 0, NULL);
+            add(at, SYS_EV_RBUTTONDOWN, x, y, 0, 0, NULL);
+            add(at + 50, SYS_EV_RBUTTONUP, x, y, 0, 0, NULL);
+        } else if (strcmp(verb, "key") == 0 && sscanf(line, "%*u %*s %d %63s", &x, arg) >= 1) {
+            int ch = (x >= 32 && x < 127) ? x : 0;
+
+            if (sscanf(line, "%*u %*s %*d %63s", arg) == 1) {
+                ch = (unsigned char)arg[0];
+            }
+            add(at, SYS_EV_KEYDOWN, -1, -1, x, ch, NULL);
+            add(at + 50, SYS_EV_KEYUP, -1, -1, x, ch, NULL);
+        } else if (strcmp(verb, "dump") == 0 && sscanf(line, "%*u %*s %63s", arg) == 1) {
+            add(at, SYS_EV_NONE, -1, -1, 0, 0, arg);
+        } else if (strcmp(verb, "quit") == 0) {
+            add(at, SYS_EV_QUIT, -1, -1, 0, 0, NULL);
+        } else {
+            fprintf(stderr, "%s:%d: not understood\n", path, n);
+            exit(2);
+        }
+    }
+    fclose(f);
+    qsort(evs, (size_t)nev, sizeof(Ev), by_time);
+}
+
+bool sys_poll_event(SysEvent *e)
+{
+    if (host.stop_at != 0 && now >= host.stop_at) {
+        memset(e, 0, sizeof(*e));
+        e->type = SYS_EV_QUIT;
+        e->x = (int16)mouse_x;
+        e->y = (int16)mouse_y;
+        return true;
+    }
+    while (next_ev < nev && evs[next_ev].at <= now) {
+        Ev *v = &evs[next_ev++];
+
+        if (v->dump[0] != '\0') {
+            host_dump(v->dump);
+            continue;
+        }
+        *e = v->e;
+        if (e->x >= 0) {
+            mouse_x = e->x;
+            mouse_y = e->y;
+        }
+        e->x = (int16)mouse_x;
+        e->y = (int16)mouse_y;
+        if (host.trace_events) {
+            printf("; event %d at %ums (%d,%d) key %d\n", e->type, now,
+                   mouse_x, mouse_y, e->kbd.keycode);
+        }
+        return true;
+    }
+    return false;
+}
+
+/* --- sound: none here, unless asked to pretend ------------------------- */
+
+static uint32 speech_until;
+
+bool sys_has_samples(void)
+{
+    return host.samples;
+}
+
+void sys_music_play(uint track, bool loop)
+{
+    if (host.trace_sound) {
+        printf("; music %u%s at %ums\n", track, loop ? " looped" : "", now);
+    }
+}
+
+void sys_music_stop(void)
+{
+}
+
+void sys_music_pause(bool pause)
+{
+}
+
+void sys_effect_play(uint id)
+{
+    if (host.trace_sound) {
+        printf("; effect %u at %ums\n", id, now);
+    }
+}
+
+void sys_effect_stop(void)
+{
+}
+
+bool sys_effect_active(void)
+{
+    return false;
+}
+
+/* speech lasts a second, pretended */
+void sys_speech_play(uint id)
+{
+    if (host.trace_sound) {
+        printf("; speech %u at %ums\n", id, now);
+    }
+    speech_until = now + 1000;
+}
+
+void sys_speech_stop(void)
+{
+    speech_until = now;
+}
+
+bool sys_speech_active(void)
+{
+    return host.samples && now < speech_until;
+}

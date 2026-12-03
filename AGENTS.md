@@ -81,7 +81,7 @@ runs on the host, not in the container.
 on each machine (st, tt and falcon by default, with EmuTOS: 4MB on an
 ST and a Falcon, 2MB of ST-RAM and 4MB of TT-RAM on a TT), and passes when the console printed every `expect` line;
 `tmp/runs/NAME-MACHINE` has the console's log and the screenshots. `make
-test` builds and runs `smoke`; `make play` plays the build in a window
+test` builds and runs `intro`; `make play` plays the build in a window
 (`MACHINE=st`, `ste`, `megaste`, `tt` or `falcon`). See
 [docs/testing.md](docs/testing.md).
 
@@ -112,28 +112,27 @@ ScummVM's detection does, then by size and SHA-256.
 
 ### Drawing
 
-- **Native planar, through STDL**: the responsive screen
-  (`STDL_RESPONSIVE_COLOUR`, 320x200), 4 planes on an ST and 8 on a TT or
-  a Falcon. No chunky screen and no c2p.
-- **Sprites, icons and text pictures** are each drawn from one 16-colour
-  bank (`palette*16 | nibble`), so each goes through
-  `STDL_BlitIndexed8` (`COLMAJOR`, `XFLIP`) after being decoded into
-  scratch, as AGOS decodes them on every draw, with a 16-entry map: on 8
-  planes `bank*16 + i`, on an ST the quantiser's slot for it. Nothing is
-  cached, so nothing goes stale when the colours change.
-- **Room backgrounds** (5 bits a pixel, 32 colours, 320x134-136) are
-  decoded once a room into a chunky copy and converted into a planar
-  background through the map; the copy rebuilds it when an ST's map
-  moves.
-- **A persistent planar shadow screen** with a mask plane stands in for
-  AGOS's `_window4BackScn` and the interface: AGOS's own dirty logic runs
-  on it as it is, and a present copies the changed groups to the page,
-  draws the pointer as a sprite (the cursor is refused on 8 planes) and
-  flips. A present of the pointer alone each VBL keeps the mouse at 50Hz.
-- **Masked pictures** (vc61) put background back over sprites. With bit
-  flag 88 only over pixels drawn from bank 2: bank-2 sprites draw with
-  `STDL_I8_MARK`, and a group-wise copy of the background goes through
-  the mask picture's bits and the marks.
+Changed before the first picture was drawn: the planar design (sprites
+blitted straight to planes, a planar shadow) would have rewritten
+AGOS's drawing, its dirty logic and its read-backs (vc61's bank test,
+the text and the icons' own) for planes. Translated as AGOS has them,
+they are the reference's own behaviour, and the trace and pictures
+compare with ScummVM's.
+
+- **A chunky core**: AGOS's own screens, a byte a pixel (`_screenSurface`
+  320x200, `_backGroundBuf`, `_window4BackScn`), drawn by AGOS's code as
+  it is. Every write to the screen is marked (`updateBackendSurface`,
+  `sys_mark`).
+- **A presenter** (`sys_atari.c`): each 16-pixel group marked, if its
+  pixels differ from what was converted last, is converted through a
+  map (itself on 8 planes, the quantiser's slots on an ST) into a
+  planar copy of the screen, then copied to each page the next time it
+  is drawn. The pointer is blitted on the page with
+  `STDL_BlitIndexed8` (the cursor is refused on 8 planes). On a TT the
+  copies write both lines of a row.
+- **The cost is what changed**: a frame converts the groups AGOS
+  redrew, about 40-50 cycles a pixel on a 68000 in C (an estimate, not
+  a measurement); the conversion goes to assembly once measured.
 
 ### Colour on an ST
 
@@ -163,24 +162,29 @@ ScummVM's detection does, then by size and SHA-256.
 
 - A VGA tick each 50Hz step of the 200Hz clock (4 ticks), `timerProc`
   every 2 or 3 of them as AGOS alternates: 20 frames a second.
-- About 2MB on a 4MB ST: AGOS's 1,000,000-byte zone pool (keep it until
-  its high-water mark is measured: smaller, `allocBlock` can loop for
-  ever), 50K of tables, the shadow screen, the background, two pages,
-  64K of decode scratch, and on a DMA machine 144K for sound. Measured
-  free once running in Hatari: ST 3806K, Falcon 3345K, with 4MB; a TT
-  with 2MB and 4MB of TT-RAM 1454K of ST-RAM and 3943K of TT-RAM
-  (EmuTOS, December 2026).
+- About 1.4MB once started, besides the program's own 171K: AGOS's
+  1,000,000-byte zone pool (keep it until its high-water mark is
+  measured: smaller, `allocBlock` can loop for ever), its tables, its
+  screens a byte a pixel, the presenter's planar copy and two pages,
+  and on a DMA machine 144K for sound, still to come. The largest free
+  block once the engine has started, in Hatari under EmuTOS (December
+  2026): ST 2325K of 3684K, Falcon 1833K of 3343K, with 4MB; a TT with
+  2MB of ST-RAM and 4MB of TT-RAM 1454K of 1754K ST-RAM (the pages) and
+  2431K of 3783K TT-RAM (everything else).
 
 ## Outstanding
 
 In order; each step ends running.
 
-1. **Resources and logic**: the GME index, GAMEPC, TBLLIST and TABLES,
-   STRIPPED and TEXT, the items, and the 133 logic opcodes, with a
-   headless host run in `tests/host` whose trace matches ScummVM's.
+1. **Resources and logic**: done. The GME index, GAMEPC, TBLLIST and
+   TABLES, STRIPPED and TEXT, the items, and the 133 logic opcodes; the
+   host run's trace (`make hosttest`) is ScummVM's, line for line, over
+   the first 125 seconds.
 2. **Pictures**: zones and their pool, the 56 VGA opcodes, the decoders,
-   the drawing, the palettes and fades; the intro and the first room on
-   an ST and a TT or a Falcon. Then the palette split in STDL.
+   the drawing, the palettes and fades. Done as far as the intro, which
+   plays on an ST, a TT and a Falcon (`tests/intro.txt`); its VGA trace
+   is ScummVM's until speech decides a wait. Still to do: the first
+   room, a frame's cost measured, then the palette split in STDL.
 3. **The interface**: mouse, verbs, hit areas, inventory, speech text,
    pathfinding and walking; playable through the first rooms.
 4. **Sound**: music, effects and speech.
