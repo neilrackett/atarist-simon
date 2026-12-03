@@ -1,0 +1,12 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# libgcc arithmetic the program is allowed to call, checked by
+# `make libcallcheck` with STDL's tools/libcalls.sh.
+# Format: object function helper count  # why
+#
+# Anything a frame does, per pixel or per sprite, is a bug: use
+# stdl_math.h. Each line says why its calls are not hot.
+#
+# None yet: until a line is added here, `make libcallcheck` allows no
+# call at all.

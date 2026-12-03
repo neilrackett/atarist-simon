@@ -1,0 +1,54 @@
+# Building STregone
+
+## The game's files
+
+STregone plays the DOS CD version of Simon the Sorcerer, and checks that
+it is that version before using it. Copy these files from the CD, or from
+the folder it installed to, into `tmp/Simon1` (any case will do):
+
+| File | What it holds |
+| --- | --- |
+| `SIMON.GME` | the pictures, animations, music, text and tables |
+| `GAMEPC` | the game's items, text and scripts |
+| `ICON.DAT` | the inventory's icons |
+| `TBLLIST` | which TABLES file each script is in |
+| `STRIPPED.TXT` | which TEXT file each string is in |
+| `EFFECTS.VOC` | the sound effects |
+| `SIMON.VOC` | the speech |
+
+The CD's other files (the installer, the setup program, the drivers) are
+not needed. `tmp/` is ignored by Git: nothing of the game is committed.
+
+`tools/convert.py tmp/Simon1 dist/DATA` (or `make data`) compares the
+files with the version STregone plays, as ScummVM identifies it (the MD5
+of each file's first 5000 bytes), then by size and SHA-256, and copies the
+ones the engine reads as they are into `dist/DATA`. It needs only
+Python 3. Converting the music, the effects and the speech is still to
+come.
+
+## Building
+
+[atarist-toolkit-docker](https://github.com/neilrackett/atarist-toolkit-docker)
+carries the `m68k-atari-mint` cross compiler and libcmini; its `stcmd`
+runs `make` in the container, which sees only the folder it starts in.
+
+```
+git clone --recurse-submodules https://github.com/neilrackett/atarist-stregone.git
+cd atarist-stregone
+./build.sh
+```
+
+`build.sh` fetches STDL (`extern/stdl`, a submodule) if the clone lacks
+it, checks and copies the game's files, and compiles
+`dist/STREGONE.TOS`; without `tmp/Simon1` it compiles the program alone.
+
+| Command | What it does |
+| --- | --- |
+| `STCMD_NO_TTY=1 stcmd make` | compiles `dist/STREGONE.TOS`, and STDL's libcmini archive into `build/stdl`, then checks for libgcc's arithmetic |
+| `make data` | checks and copies the game's files into `dist/DATA` |
+| `make play` | `build.sh`, then the program in a Hatari window |
+| `make test` | `build.sh`, then the smoke test in Hatari ([Testing](testing.md)) |
+| `make clean` | removes `build` and the program |
+
+`dist` holds only what the Atari needs: copy `STREGONE.TOS` and its
+`DATA` folder to a folder on the Atari's hard disk.

@@ -1,0 +1,12 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# what the Atari needs: the program and the game's data, copied and
+# converted from your own CD, and so Adventure Soft's
+dist/
+# the objects, the generated headers and the host tests' builds
+build/
+# the game's files, TOS images and test runs
+tmp/
+__pycache__/
+.DS_Store

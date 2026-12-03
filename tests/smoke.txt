@@ -1,0 +1,14 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# smoke: the screen each machine gives, and the game's index read from
+# DATA\SIMON.GME; Esc quits
+waitfor STREGONE:ready
+sleep 1
+shot
+keydown 0x01
+sleep 0.3
+keyup 0x01
+waitfor STREGONE:exit
+expect SIMON.GME 6903345 bytes, 425 entries
+expect STREGONE:exit
