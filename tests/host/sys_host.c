@@ -475,7 +475,9 @@ void host_load_events(const char *path)
             add(at, SYS_EV_RBUTTONDOWN, x, y, 0, 0, NULL);
             add(at + 50, SYS_EV_RBUTTONUP, x, y, 0, 0, NULL);
         } else if (strcmp(verb, "key") == 0 && sscanf(line, "%*u %*s %d %63s", &x, arg) >= 1) {
-            int ch = (x >= 32 && x < 127) ? x : 0;
+            /* a key's character, as ScummVM gives it: Backspace, Tab,
+             * Return and Esc have theirs */
+            int ch = (x >= 32 && x < 127) || x == 8 || x == 9 || x == 13 || x == 27 ? x : 0;
 
             if (sscanf(line, "%*u %*s %*d %63s", arg) == 1) {
                 ch = (unsigned char)arg[0];

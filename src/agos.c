@@ -19,14 +19,15 @@
 #include <limits.h>
 
 #include "agos.h"
+#include "config.h"
 #include "sys.h"
 
 #ifdef __m68k__
 #include <stdl/stdl_math.h>
 #endif
 
-/* ConfMan's settings, at ScummVM's defaults. speech_mute is set where
- * the machine has no sound to speak with (see agos_init). */
+/* ConfMan's settings, at ScummVM's defaults until agos_init takes
+ * STREGONE.CFG's (config.h) */
 static int cfg_music_volume = 192;
 static int cfg_sfx_volume = 192;
 static bool cfg_speech_mute;
@@ -268,8 +269,18 @@ void setupGame(void)
     }
 }
 
+static int clampVolume(long v)
+{
+    return v < 0 ? 0 : v > 256 ? 256 : (int)v;
+}
+
 int agos_init(void)
 {
+    cfg_music_volume = clampVolume(config.music_volume);
+    cfg_sfx_volume = clampVolume(config.sfx_volume);
+    cfg_speech_mute = config.speech == 0;
+    cfg_subtitles = config.subtitles != 0;
+
     _screenWidth = 320;
     _screenHeight = 200;
 

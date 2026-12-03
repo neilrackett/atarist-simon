@@ -170,6 +170,9 @@ bool sys_init(void)
         fprintf(stderr, "STREGONE: %s\n", STDL_GetError());
         return false;
     }
+    /* the keys' characters, which STDL leaves out unless asked: a save
+     * game's name is typed, and AGOS reads keys by their character */
+    STDL_EnableUNICODE(1);
     STDL_UseResponsive(STDL_RESPONSIVE_COLOUR);
     screen = STDL_SetVideoMode(320, 200, 8, STDL_TRIPLEBUF);
     if (screen == NULL) {

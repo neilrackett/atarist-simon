@@ -17,7 +17,12 @@
 
 #include "config.h"
 
-Config config;
+/* the defaults, ScummVM's */
+Config config = {
+    .music_volume = 192,
+    .sfx_volume = 192,
+    .speech = 1,
+};
 
 static char *trim(char *s)
 {
@@ -39,9 +44,13 @@ static const struct {
     const char *name;
     long *value;
 } settings[] = {
-    { "profile", &config.profile },
-    { "trace",   &config.trace   },
-    { "seed",    &config.seed    },
+    { "profile",      &config.profile      },
+    { "trace",        &config.trace        },
+    { "seed",         &config.seed         },
+    { "music_volume", &config.music_volume },
+    { "sfx_volume",   &config.sfx_volume   },
+    { "speech",       &config.speech       },
+    { "subtitles",    &config.subtitles    },
 };
 
 int config_read(const char *path, char *bad, int badlen)

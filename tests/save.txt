@@ -1,0 +1,52 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# save: Esc skips the intro to the first room, Alt and 1 saves the game
+# there (SIMON1.001, beside the program, "Quick 1"), and Ctrl and 1
+# loads it back; a picture after each
+cfg seed = 1
+waitfor STREGONE:ready
+waitfile STREGONE:started @DIST@/STREGONE.LOG
+sleep 3
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+waitfile STREGONE:pointer @DIST@/STREGONE.LOG
+sleep 3
+keydown 0x38
+keydown 0x02
+sleep 0.3
+keyup 0x02
+keyup 0x38
+waitfile Successfully saved @DIST@/STREGONE.LOG
+shot
+sleep 2
+keydown 0x1d
+keydown 0x02
+sleep 0.3
+keyup 0x02
+keyup 0x1d
+sleep 3
+shot
+expect STREGONE:ready
+expectlog Successfully saved game in file

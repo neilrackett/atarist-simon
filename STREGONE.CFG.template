@@ -3,8 +3,24 @@
 # its default, shown here. A line is "name = value", and # starts a
 # comment.
 
-# 1: a line to STREGONE.LOG every 10 seconds of what the frames cost;
-# 2: with each choice of an ST's 16 colours as well
+# the music's volume, 0 to 256 (0 turns it off); + and - change it as
+# the game plays, and M turns it off and on
+music_volume = 192
+
+# the sound effects', 0 to 256 on an STE, a TT or a Falcon: 0 turns them
+# off (S as the game plays), and any other plays them at full
+sfx_volume = 192
+
+# 1: the speech heard, on an STE, a TT or a Falcon with the speech
+# converted; 0: not heard, and each line's text shown instead, as on an ST
+speech = 1
+
+# 1: each line's text shown while it is heard as well
+subtitles = 0
+
+# 1: a line to STREGONE.LOG every 10 seconds of what the frames cost,
+# and of the sound mixed on a machine with DMA sound; 2: with each
+# choice of an ST's 16 colours as well
 profile = 0
 
 # 1: the logic's opcodes and subroutines to STREGONE.LOG, as ScummVM's

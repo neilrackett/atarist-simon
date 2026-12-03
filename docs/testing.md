@@ -44,7 +44,7 @@ A script is the driver's commands, one a line, with `#` comments:
 | `fifo hatari-shortcut recsound` | starts recording the sound, and stops it the second time; with `SOUND=on`, to `sound.wav` in the run's folder |
 | `expect TEXT` | not sent: the run passes only if the console has printed TEXT by its end |
 | `expectlog TEXT` | not sent: the run passes only if `STREGONE.LOG` holds TEXT by its end |
-| `cfg LINE` | not sent: a line of `dist/STREGONE.CFG` for the run, which is removed after it (`STREGONE.CFG.template` has the settings) |
+| `cfg LINE` | not sent: a line of `dist/STREGONE.CFG` for the run, which is removed after it (`STREGONE.CFG.template` has the settings); a `STREGONE.CFG` of your own, and your save games, are kept aside and put back after the runs |
 | `env NAME=VALUE` | not sent: the run's `FF` or `SOUND`, where the command line does not set it |
 
 ## The scripts
@@ -54,6 +54,7 @@ A script is the driver's commands, one a line, with `#` comments:
 | `intro` | the engine starts and plays the start of the intro, in 16 colours on an ST and 256 on a TT or a Falcon; `STREGONE.LOG` gives the memory left once it has started |
 | `room` | Esc skips the intro to the first room, Simon's, where the game shows the pointer; two pictures of it, and the frames' cost in `STREGONE.LOG` |
 | `sound` | the intro at its own speed, its sound recorded to `sound.wav` for 60 seconds: music on every machine, and on an STE, a TT or a Falcon effects and speech, which `STREGONE.LOG` counts (below) |
+| `save` | Esc to the first room, then Alt and 1 saves the game and Ctrl and 1 loads it; the save is kept in the run's folder |
 | `profile` | Hatari's profile of the first room (below); not one of the tests |
 
 `make play` plays the build in a window instead: `MACHINE=st`, `ste` (the

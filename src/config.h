@@ -15,6 +15,10 @@ typedef struct {
     long trace;     /* 1: the logic's opcodes and subroutines to
                      * STREGONE.LOG, as ScummVM's opcode,subroutine */
     long seed;      /* the random numbers' seed */
+    long music_volume;  /* ScummVM's: 0-256, 0 off; 192 */
+    long sfx_volume;    /* the effects': 0-256, 0 off; 192 */
+    long speech;        /* 0: the speech not heard, its text shown; 1 */
+    long subtitles;     /* 1: a line's text shown as it is heard; 0 */
 } Config;
 
 extern Config config;

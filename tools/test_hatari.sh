@@ -17,9 +17,11 @@
 # removed after), env lines (env FF=off) set the run's environment where
 # the caller has not, expect names text the program's console must have
 # printed by the end, and expectlog text its STREGONE.LOG must hold. A
-# run passes when every one is found. Its console log, STREGONE.LOG and
-# screenshots go to tmp/runs/NAME-MACHINE, and with SOUND on, what
-# `fifo hatari-shortcut recsound` records, as sound.wav.
+# run passes when every one is found. Its console log, STREGONE.LOG,
+# screenshots and save games go to tmp/runs/NAME-MACHINE, and with SOUND
+# on, what `fifo hatari-shortcut recsound` records, as sound.wav. A
+# STREGONE.CFG or save games already in dist are kept aside, and put
+# back after the runs.
 #
 # Environment: FF (fast-forward, default on), SOUND (off, the default,
 # or on), MONITOR, TOS and HATARI as hatari.sh has them.
@@ -44,6 +46,24 @@ while IFS='=' read -r k v; do
   [ -n "$k" ] && [ -z "${!k:-}" ] && export "$k=$v"
 done <<< "$(sed -n 's/^[[:space:]]*env //p' "$SCRIPT_FILE")"
 
+# dist doubles as Hatari's drive, and the runs write their own settings
+# and save games there: the player's are kept aside while the tests run
+# and put back after. A run killed before it could put them back leaves
+# them in KEEP, and the next puts them back first, over the run's own.
+KEEP=$REPO/tmp/runs/kept
+put_back() {
+  [ -d "$KEEP" ] || return 0
+  find "$KEEP" -maxdepth 1 -type f -exec mv -f {} "$REPO/dist/" \;
+  rmdir "$KEEP" 2>/dev/null
+  return 0
+}
+put_back
+mkdir -p "$KEEP"
+find "$REPO/dist" -maxdepth 1 \( -iname 'simon1.[0-9][0-9][0-9]' -o -iname STREGONE.CFG \) \
+  -exec mv {} "$KEEP/" \;
+trap put_back EXIT
+trap 'exit 130' INT TERM
+
 failed=0
 for m in $MACHINES; do
   (
@@ -55,6 +75,8 @@ for m in $MACHINES; do
     # Hatari records its sound where its configuration says
     printf '[Sound]\nszYMCaptureFileName = %s/sound.wav\n' "$R" > "$R/hatari.cfg"
     rm -f "$REPO/dist/STREGONE.LOG" "$REPO/dist/STREGONE.CFG"
+    # save games, in whatever case Hatari's drive gave their names
+    find "$REPO/dist" -maxdepth 1 -iname 'simon1.[0-9][0-9][0-9]' -delete
     [ -n "$CFGS" ] && printf '%s\n' "$CFGS" > "$REPO/dist/STREGONE.CFG"
     case $m in
       tt)     late="--memsize 2 --ttram 4 --addr24 off" ;;
@@ -70,6 +92,7 @@ for m in $MACHINES; do
     cp "$OUT/$NAME-$m.log" "$R/console.txt" 2>/dev/null
     cp "$OUT/shots_$NAME-$m"/* "$R/" 2>/dev/null
     cp "$REPO/dist/STREGONE.LOG" "$R/log.txt" 2>/dev/null
+    find "$REPO/dist" -maxdepth 1 -iname 'simon1.[0-9][0-9][0-9]' -exec mv {} "$R/" \;
     rm -f "$REPO/dist/STREGONE.CFG"
     tr -d '\r' < "$R/console.txt" 2>/dev/null | grep 'STREGONE' | sed "s/^/$m: /"
     ok=1

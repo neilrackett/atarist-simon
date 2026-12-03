@@ -194,7 +194,9 @@ compare with ScummVM's.
   for each line's speech to end. Where it is not heard (a plain ST, or
   speech turned off) it is timed by its length in `SPEECH.IDX`, unheard.
   `_subtitles` stays off for English, as in AGOS; `_speechText` shows a
-  line's text where its speech is not heard.
+  line's text where its speech is not heard, or where `STREGONE.CFG`
+  asks for subtitles. AGOS's T and V do nothing on the English CD, so
+  `speech` and `subtitles` in `STREGONE.CFG` stand in for them.
 - **A plain ST** has no DMA sound: no effects, the speech timed and its
   text shown. So is a DMA machine without `SPEECH0.DAT`
   (`convert.py --no-speech`): `sys_has_speech`.
@@ -244,8 +246,11 @@ In order; each step ends running.
    STE, a TT and a Falcon, recorded in Hatari (`tests/sound.txt`) and
    found in the recording, in the host's order and at its intervals.
    Nobody has listened to the YM2149's arrangement of the music yet.
-5. **Saving and loading**, the keys (T and V among them), the rest of
-   `STREGONE.CFG` (it has `profile`, `trace` and `seed`:
-   `STREGONE.CFG.template`).
+5. **Saving and loading**: done. AGOS's own: the postcard's screen and
+   Alt or Ctrl with a digit, to `SIMON1.001`.. beside the program,
+   checked in Hatari on an ST, a TT and a Falcon (`tests/save.txt`).
+   The keys are AGOS's, and an Atari's keypad - and + as well.
+   `STREGONE.CFG` sets the volumes, the speech and the subtitles
+   (`STREGONE.CFG.template`).
 6. **A release**: the docs, a picture, workflows, a checklist played on
    real machines.

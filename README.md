@@ -44,17 +44,25 @@ To try it first, `make play` plays it in [Hatari](https://www.hatari-emu.org).
 
 ## Controls
 
-Simon the Sorcerer is played with the mouse. The keys, when it plays:
+Simon the Sorcerer is played with the mouse. To save, load or quit, use
+the postcard in Simon's pocket. The keys, when it plays:
 
 | Key | Action |
 | --- | --- |
 | Esc | Skip a cutscene |
 | P | Pause |
-| + / - | Text speed |
+| + / - | Music louder or quieter |
 | M | Music on or off |
 | S | Sound effects on or off |
-| T | Subtitles on or off (with speech on) |
-| V | Speech on or off (with subtitles on) |
+| F1 / F2 / F3 | Text fast, medium or slow |
+| F10 | Show what can be used |
+| Alt and 1-0 | Quick save, in slots 1 to 10 |
+| Ctrl and 1-0 | Quick load |
+| Ctrl and F | Fast mode |
+
+`STREGONE.CFG`, beside the program, sets the volumes, and turns the
+speech off or the subtitles on: `STREGONE.CFG.template` has each
+setting.
 
 ## System requirements
 

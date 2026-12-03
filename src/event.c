@@ -342,9 +342,10 @@ void setGameKeymapEnabled(bool enabled)
 /* Simon 1's keys, as metaengine.cpp maps them to actions. The engine's
  * keymap: Esc ends a cutscene. The game's: P pauses, - and + (or shift
  * and =) the music's volume, M the music and S the effects on and off,
- * Ctrl+F fast mode, F1 to F3 the text's speed and F10 the objects. A
- * key held with other modifiers still matches, as the keymapper's
- * partial matches do; any other key is a key. */
+ * Ctrl+F fast mode, F1 to F3 the text's speed and F10 the objects. An
+ * Atari's keypad - and + are the music's volume too. A key held with
+ * other modifiers still matches, as the keymapper's partial matches do;
+ * any other key is a key. */
 static AGOSAction keymapAction(const KeyState *kbd)
 {
     uint16 mods = kbd->flags & (KBD_CTRL | KBD_ALT | KBD_SHIFT);
@@ -360,8 +361,10 @@ static AGOSAction keymapAction(const KeyState *kbd)
     case 'p':
         return kActionPause;
     case KEYCODE_MINUS:
+    case KEYCODE_KP_MINUS:
         return kActionMusicDown;
     case KEYCODE_PLUS:
+    case KEYCODE_KP_PLUS:
         return kActionMusicUp;
     case KEYCODE_EQUALS:
         return (mods & KBD_SHIFT) ? kActionMusicUp : kActionNone;
