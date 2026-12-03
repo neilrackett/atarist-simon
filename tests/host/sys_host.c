@@ -129,6 +129,12 @@ void sys_delay(uint32 ms)
     spins = 0;
 }
 
+void sys_delay_tick(uint32 ms, uint32 tick)
+{
+    (void)tick;
+    sys_delay(ms);
+}
+
 /* --- pictures ----------------------------------------------------------- */
 
 static void st_colours(void)
@@ -219,6 +225,13 @@ void sys_mark_all(void)
     sys_mark(0, 0, 320, 200);
 }
 
+void sys_mark_groups(int y, uint32 groups)
+{
+    if (y >= 0 && y < 200) {
+        marked[y] |= groups & 0xFFFFF;
+    }
+}
+
 /* the presenter's conversion: marked groups that changed reach shown;
  * how many did */
 static uint32 convert(bool all)
@@ -269,11 +282,41 @@ void sys_present(void)
                              colours_changed, groups, _screenSurface.pixels);
 
         if (host.trace_palette && r != QUANT_SAME) {
-            printf("; ST %s at %ums: %u groups, %d slots\n",
-                   r == QUANT_REMAP ? "remap" : "registers", now, groups, quant.used);
+            extern uint32 follow_all, follow_bad;
+            static byte prev_map[256];
+            uint32 moved = 0, regroup = 0;
+            int i, y, g;
+
+            if (r == QUANT_REMAP) {
+                /* the colours whose slot changed, and the groups shown
+                 * with one: what a remap has to convert again */
+                byte chg[256];
+
+                for (i = 0; i < 256; i++) {
+                    chg[i] = prev_map[i] != quant.map[i];
+                    moved += chg[i];
+                }
+                for (y = 0; y < 200; y++) {
+                    for (g = 0; g < 20; g++) {
+                        for (i = 0; i < 16; i++) {
+                            if (chg[shown[y * 320 + g * 16 + i]]) {
+                                regroup++;
+                                break;
+                            }
+                        }
+                    }
+                }
+                memcpy(prev_map, quant.map, sizeof(prev_map));
+            }
+            printf("; ST %s at %ums: %u groups, %d slots, %s (far %u of %u), "
+                   "%u colours moved, %u groups to convert\n",
+                   r == QUANT_REMAP ? "remap" : "registers", now, groups, quant.used,
+                   quant_why, follow_bad, follow_all, moved, regroup);
         }
         if (r == QUANT_REMAP) {
             convert(true);
+            /* the screen as it was, in new colours: nothing drawn */
+            memset(quant.fresh, 0, sizeof(quant.fresh));
         }
     }
     colours_changed = false;
@@ -524,13 +567,14 @@ bool sys_effect_active(void)
     return false;
 }
 
-/* speech lasts a second, pretended */
-void sys_speech_play(uint id)
+/* speech is timed by its length, heard or not */
+void sys_speech_play(uint file, uint32 offset, uint32 length, bool heard)
 {
     if (host.trace_sound) {
-        printf("; speech %u at %ums\n", id, now);
+        printf("; speech %u:%u, %ums%s, at %ums\n", file, offset,
+               length * 1000 / 12517, heard ? "" : " (not heard)", now);
     }
-    speech_until = now + 1000;
+    speech_until = now + length * 1000 / 12517;
 }
 
 void sys_speech_stop(void)
@@ -540,5 +584,5 @@ void sys_speech_stop(void)
 
 bool sys_speech_active(void)
 {
-    return host.samples && now < speech_until;
+    return now < speech_until;
 }

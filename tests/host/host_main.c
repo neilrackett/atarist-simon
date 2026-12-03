@@ -20,7 +20,7 @@
  *     -o DIR    where the pictures go (default tmp/host)
  *     -q        pictures in an ST's 16 colours
  *     -m        report screen writes the engine left unmarked
- *     -S        pretend to have DMA sound (speech lasts a second)
+ *     -S        pretend to have DMA sound: effects, and speech heard
  *     -E -P -A  trace events, palette changes, sound
  */
 

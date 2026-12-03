@@ -14,6 +14,14 @@
  * stars that show where the boxes are, and the copies between the
  * buffers.
  *
+ * displayScreen copies AGOS's move rect, the box round everything drawn
+ * into window 4 since the last copy: in a room with a fire at one side
+ * and Simon at the other, most of the window, every frame. Here only the
+ * 16-pixel groups in it that can differ from the screen are copied (and
+ * so marked, and compared by the presenter): those drawn into window 4
+ * (setMoveRect), those of the screen written over it (updateBackendSurface)
+ * and those vc45 recoloured. What is copied is what AGOS's copy changes.
+ *
  * Multiplies in what a frame does keep 16-bit operands, for the
  * 68000's mulu.w and muls.w.
  */
@@ -29,6 +37,82 @@ byte *getBackBuf(void)
 byte *getBackGround(void)
 {
     return _backGroundBuf->pixels;
+}
+
+/* window 4's groups, a bit each and 20 a row, that may differ from what
+ * the screen has there; all of them to begin with */
+static uint32 w4Changed[200] = { [0 ... 199] = 0xFFFFF };
+
+/* the box X1-X2, Y1-Y2 (ends excluded) in window 4's own coordinates */
+void noteWindow4(int x1, int y1, int x2, int y2)
+{
+    uint32 bits;
+
+    if (x1 < 0)
+        x1 = 0;
+    if (y1 < 0)
+        y1 = 0;
+    if (x2 > 320)
+        x2 = 320;
+    if (y2 > 200)
+        y2 = 200;
+    if (x1 >= x2 || y1 >= y2)
+        return;
+    bits = (((x2 - 1) >> 4) >= 31 ? 0xFFFFFFFFu : ((1u << (((x2 - 1) >> 4) + 1)) - 1))
+           & ~((1u << (x1 >> 4)) - 1);
+    for (; y1 < y2; y1++)
+        w4Changed[y1] |= bits;
+}
+
+/* the groups of the box that changed, copied from window 4 to the
+ * screen and marked: a group wholly in the box is the screen's again.
+ * Most of what AGOS restores and redraws comes out as it was (the
+ * background round a sprite that moved a little, or not at all): a
+ * whole group is compared first, a long at a time, and copied and
+ * marked only if it differs, so the presenter sees only real change. */
+static void copyWindow4(byte *dst0, const byte *src0, uint pitch, int sx, int sy,
+                        int xmin, int ymin, int xmax, int ymax)
+{
+    uint32 touch, inner;
+    int y, gin0 = (xmin + 15) >> 4, gin1 = xmax >> 4;
+    uint off = mulu16(ymin, pitch);
+
+    touch = ((1u << (((xmax - 1) >> 4) + 1)) - 1) & ~((1u << (xmin >> 4)) - 1);
+    inner = gin1 > gin0 ? ((1u << gin1) - 1) & ~((1u << gin0) - 1) : 0;
+    for (y = ymin; y < ymax; y++, off += pitch) {
+        uint32 bits = w4Changed[y] & touch, bit = 1, marks = 0;
+        const byte *s = src0 + off;
+        byte *d = dst0 + off;
+        int g = 0;
+
+        if (bits == 0)
+            continue;
+        w4Changed[y] &= ~(bits & inner);
+        for (; bits != 0; bits >>= 1, bit <<= 1, g++, s += 16, d += 16) {
+            if (!(bits & 1))
+                continue;
+            if (bit & inner) {
+                const uint32 *sl = (const uint32 *)s;
+                uint32 *dl = (uint32 *)d;
+
+                if (sl[0] == dl[0] && sl[1] == dl[1] && sl[2] == dl[2] && sl[3] == dl[3])
+                    continue;
+                dl[0] = sl[0];
+                dl[1] = sl[1];
+                dl[2] = sl[2];
+                dl[3] = sl[3];
+            } else {
+                /* a group the box's edge cuts: its part in the box */
+                int x0 = MAX(g << 4, xmin) - (g << 4);
+                int x1 = MIN((g << 4) + 16, xmax) - (g << 4);
+
+                memcpy(d + x0, s + x0, x1 - x0);
+            }
+            marks |= bit;
+        }
+        if (marks != 0)
+            sys_mark_groups(sy + y, marks << (sx >> 4));
+    }
 }
 
 /* AGOSEngine::animateSprites, with Simon 1's branches */
@@ -479,6 +563,8 @@ void fillBackGroundFromFront(void)
 
 void setMoveRect(uint16 x, uint16 y, uint16 width, uint16 height)
 {
+    noteWindow4(x, y, width, height);
+
     if (x < _moveXMin)
         _moveXMin = x;
 
@@ -521,6 +607,25 @@ void displayScreen(void)
             src = getBackGround();
         }
 
+        /* the changed groups only, where the box is window 4's own and
+         * on the screen, and the screen's rows are window 4's */
+        if (src == _window4BackScn->pixels && _moveXMin < _moveXMax
+            && _moveYMin < _moveYMax && _moveXMax <= 320
+            && _moveYMax <= _window4BackScn->h
+            && _videoWindows[18] * 16 == _window4BackScn->pitch
+            && _window4BackScn->pitch == screen->pitch
+            && _videoWindows[16] * 16 + _moveXMax <= screen->w
+            && _videoWindows[17] + _moveYMax <= screen->h) {
+            copyWindow4(dst + mulu16(_videoWindows[17], screen->pitch) + _videoWindows[16] * 16,
+                        src, screen->pitch, _videoWindows[16] * 16, _videoWindows[17],
+                        _moveXMin, _moveYMin, _moveXMax, _moveYMax);
+            _moveXMin = 0xFFFF;
+            _moveYMin = 0xFFFF;
+            _moveXMax = 0;
+            _moveYMax = 0;
+            goto window6;
+        }
+
         dst += mulu16(_moveYMin + _videoWindows[17], screen->pitch);
         dst += (_videoWindows[16] * 16) + _moveXMin;
 
@@ -549,9 +654,12 @@ void displayScreen(void)
         _moveXMax = 0;
         _moveYMax = 0;
 
+        /* AGOS's copy as it is; the screen there may now differ from
+         * window 4, which updateBackendSurface notes */
         updateBackendSurface(&dirtyRect);
     }
 
+window6:
     if (_window6Flag == 2) {
         byte *src, *dst;
         Rect dirtyRect;

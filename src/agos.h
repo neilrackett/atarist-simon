@@ -612,6 +612,12 @@ G bool _copyProtection;
 G bool _pause;
 G bool _speech;
 G bool _subtitles;
+/* STregone's: whether speech is heard where the machine has DMA sound
+ * (_speech stays on, as the English CD's scripts wait for the speech),
+ * and whether the text the game has for a line is printed with it,
+ * which AGOS's _subtitles, off for the English CD, never does */
+G bool _speechHeard;
+G bool _speechText;
 G bool _vgaVar9;
 G int16 _chanceModifier;
 G bool _restoreWindow6;
@@ -1192,6 +1198,7 @@ void horizontalScroll(VC10_state *state);
 void verticalScroll(VC10_state *state);
 Surface *getBackendSurface(void);
 void updateBackendSurface(const Rect *area);    /* the area written; NULL is all */
+void noteWindow4(int x1, int y1, int x2, int y2);  /* draw.c: may differ from the screen */
 void paletteFadeOut(byte *palPtr, uint num, uint size);
 void animate(uint16 windowNum, uint16 zoneNum, uint16 vgaSpriteId, int16 x, int16 y, uint16 palette, bool vgaScript);
 void setImage(uint16 vgaSpriteId, bool vgaScript);

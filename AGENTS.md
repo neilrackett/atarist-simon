@@ -103,12 +103,15 @@ ScummVM's detection does, then by size and SHA-256.
 - GME index: zones 0-327 (zone*2 + type-1; type 1 scripts, headers and
   palettes, type 2 pictures), 328 the beard, 329-363 the GMF music tracks
   0-34, 365-393 TEXT01-29, 394-423 TABLES01-30, 424 the end.
+- Converted (`tools/voc.py`, [docs/data-format.md](docs/data-format.md)):
+  `EFFECTS.VOC` (127 clips, 21,739Hz unsigned) to `EFFECTS.DAT`, signed
+  at 12,517Hz; `SIMON.VOC` (3,596 clips, 170MB) to `SPEECH.IDX` and
+  `SPEECH0.DAT`.. of at most 15MB each, signed at 12,517Hz, about 98MB
+  in all. `--no-speech` writes the index alone, which still times the
+  speech.
 - To convert (still to come): music, GMF to STDL's STM YM streams through
   `extern/stdl/tools/stdlconv` with an MT-32 to General MIDI program map
-  first (`MUS00.STM`-`MUS34.STM`); `EFFECTS.VOC` (127 clips, 21,739Hz
-  unsigned) to `EFFECTS.DAT`, signed at 12,517Hz; `SIMON.VOC` (3,596
-  clips, 170MB) to `SPEECH.IDX` and `SPEECH0.DAT`.. of at most 15MB each,
-  signed at 12,517Hz, about 98MB in all.
+  first (`MUS00.STM`-`MUS34.STM`).
 
 ### Drawing
 
@@ -129,10 +132,20 @@ compare with ScummVM's.
   planar copy of the screen, then copied to each page the next time it
   is drawn. The pointer is blitted on the page with
   `STDL_BlitIndexed8` (the cursor is refused on 8 planes). On a TT the
-  copies write both lines of a row.
+  copies write both lines of a row. Three pages where STDL has the
+  memory (32K more on an ST, 151K of a TT's ST-RAM), so a present does
+  not wait for the blank; a present with nothing new is not made.
 - **The cost is what changed**: a frame converts the groups AGOS
-  redrew, about 40-50 cycles a pixel on a 68000 in C (an estimate, not
-  a measurement); the conversion goes to assembly once measured.
+  redrew. On 4 planes in assembly, about 1,200 cycles a group by the
+  instructions' count; in C it was some 3,000.
+- **Window 4's copy, narrowed**: AGOS's `displayScreen` copies the box
+  round everything drawn into window 4 since the last copy, which in
+  Simon's room (a fire at one side, Simon at the other) is most of the
+  room every frame. `draw.c` notes window 4's groups that may differ
+  from the screen (drawn into, recoloured by vc45, or the screen written
+  over them) and copies, of the box, only those that do. The pictures
+  are ScummVM's as before: the host's frames are the same with it and
+  without.
 
 ### Colour on an ST
 
@@ -156,21 +169,32 @@ compare with ScummVM's.
   channels mixed into it as `(a+b)>>1`: speech streamed from disk, one
   effect at a time. Topped up in full before any load that blocks.
   `isVoiceActive` is the speech channel's.
-- **A plain ST** has neither: subtitles on, speech off.
+- **The game always speaks** (`_speech`): the English CD's scripts wait
+  for each line's speech to end. Where it is not heard (a plain ST, or
+  speech turned off) it is timed by its length in `SPEECH.IDX`, unheard.
+  `_subtitles` stays off for English, as in AGOS; `_speechText` shows a
+  line's text where its speech is not heard.
+- **A plain ST** has no DMA sound: no effects, the speech timed and its
+  text shown.
 
 ### Timing and memory
 
-- A VGA tick each 50Hz step of the 200Hz clock (4 ticks), `timerProc`
-  every 2 or 3 of them as AGOS alternates: 20 frames a second.
+- AGOS's own loop (`delay`): `timerProc` every 50ms, its VGA events run
+  2 or 3 times as AGOS alternates. A machine slower than the game does
+  not sleep when a tick is due, wakes for the next tick rather than
+  sleep a whole 20ms step past it (`sys_delay_tick`), and after falling
+  two ticks behind keeps one more due at once, where AGOS puts the next
+  a period on and a slow machine sleeps till it. The host keeps
+  ScummVM's 20ms steps, and its trace is still ScummVM's.
 - About 1.4MB once started, besides the program's own 171K: AGOS's
   1,000,000-byte zone pool (keep it until its high-water mark is
   measured: smaller, `allocBlock` can loop for ever), its tables, its
-  screens a byte a pixel, the presenter's planar copy and two pages,
+  screens a byte a pixel, the presenter's planar copy and three pages,
   and on a DMA machine 144K for sound, still to come. The largest free
   block once the engine has started, in Hatari under EmuTOS (December
-  2026): ST 2325K of 3684K, Falcon 1833K of 3343K, with 4MB; a TT with
-  2MB of ST-RAM and 4MB of TT-RAM 1454K of 1754K ST-RAM (the pages) and
-  2431K of 3783K TT-RAM (everything else).
+  2026): ST 2300K of 3675K, Falcon 1732K of 3334K, with 4MB; a TT with
+  2MB of ST-RAM and 4MB of TT-RAM 1303K of 1754K ST-RAM (the pages) and
+  2413K of 3773K TT-RAM (everything else).
 
 ## Outstanding
 
@@ -181,13 +205,19 @@ In order; each step ends running.
    host run's trace (`make hosttest`) is ScummVM's, line for line, over
    the first 125 seconds.
 2. **Pictures**: zones and their pool, the 56 VGA opcodes, the decoders,
-   the drawing, the palettes and fades. Done as far as the intro, which
-   plays on an ST, a TT and a Falcon (`tests/intro.txt`); its VGA trace
-   is ScummVM's until speech decides a wait. Still to do: the first
-   room, a frame's cost measured, then the palette split in STDL.
+   the drawing, the palettes and fades. Done as far as the first room,
+   which Esc reaches on an ST, a TT and a Falcon (`tests/room.txt`); the
+   VGA trace is ScummVM's until speech decides a wait. Still to do: the
+   palette split in STDL, and an ST's speed. In Hatari (which compares
+   builds, and does not budget a real ST's frame) a TT and a Falcon run
+   the first room at the game's speed and an ST at 65-85% of it, and
+   each new choice of an ST's colours stops it for about 1.3s; the
+   sprites' column loop (`drawVertImageCompressed`) and the conversion
+   take most of a frame (`tests/profile.txt`).
 3. **The interface**: mouse, verbs, hit areas, inventory, speech text,
    pathfinding and walking; playable through the first rooms.
 4. **Sound**: music, effects and speech.
-5. **Saving and loading**, the keys, `STREGONE.CFG`.
+5. **Saving and loading**, the keys, the rest of `STREGONE.CFG` (it has
+   `profile`, `trace` and `seed`: `STREGONE.CFG.template`).
 6. **A release**: the docs, a picture, workflows, a checklist played on
    real machines.

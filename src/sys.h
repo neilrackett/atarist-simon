@@ -33,10 +33,16 @@ uint32 sys_millis(void);
 /* give the machine a moment: wait up to ms, coming back early only
  * for an event (OSystem::delayMillis) */
 void sys_delay(uint32 ms);
+/* sys_delay(ms) in the engine's loop (delay), where the VGA's next tick
+ * is due in TICK ms: a machine slower than the game wakes for it rather
+ * than sleep past it; the host sleeps ms, as ScummVM does */
+void sys_delay_tick(uint32 ms, uint32 tick);
 
 /* the screen: the box of _screenSurface the engine wrote */
 void sys_mark(int x, int y, int w, int h);
 void sys_mark_all(void);
+/* the groups of row Y (bit g is x 16g to 16g+15) */
+void sys_mark_groups(int y, uint32 groups);
 /* shows what was marked, and the pointer; at most once a frame */
 void sys_present(void);
 /* the logical colours (6 bits a channel times 4, as AGOS keeps them):
@@ -82,8 +88,11 @@ typedef struct SysEvent {
 
 bool sys_poll_event(SysEvent *e);
 
-/* sound: music on the YM2149 everywhere, effects and speech where the
- * machine has DMA sound (sys_has_samples) */
+/* sound: music on the YM2149 everywhere, effects where the machine has
+ * DMA sound (sys_has_samples). Speech is played everywhere: LENGTH
+ * samples at 12,517Hz from OFFSET in SPEECHn.DAT (n FILE), heard where
+ * the machine has DMA sound and HEARD says so, and otherwise timed by
+ * its length, as the game's scripts wait for it to end */
 bool sys_has_samples(void);
 void sys_music_play(uint track, bool loop);
 void sys_music_stop(void);
@@ -91,11 +100,13 @@ void sys_music_pause(bool pause);
 void sys_effect_play(uint id);
 void sys_effect_stop(void);
 bool sys_effect_active(void);
-void sys_speech_play(uint id);
+void sys_speech_play(uint file, uint32 offset, uint32 length, bool heard);
 void sys_speech_stop(void);
 bool sys_speech_active(void);
 
-/* the frame's bookkeeping, for the logs: a counter of presents */
+/* the frame's bookkeeping, for the logs: a counter of presents, and the
+ * engine's of timerProc's runs (event.c), the VGA's 20 a second */
 extern uint32 sys_frames;
+extern uint32 sys_timer_runs;
 
 #endif /* STREGONE_SYS_H */

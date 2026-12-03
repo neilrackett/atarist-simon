@@ -12,9 +12,10 @@
 #
 # A script is run.sh's commands, one a line (waitfor, waitfile, sleep,
 # shot, key, keydown, keyup, click, text), with # comments; @DIST@ is
-# the drive (dist), for waitfile. Two kinds of line are not sent: expect
-# names text the program's console must have printed by the end, and
-# expectlog text its STREGONE.LOG must hold. A run passes when every one
+# the drive (dist), for waitfile. Three kinds of line are not sent: cfg
+# lines are written to dist/STREGONE.CFG for the run (and it is removed
+# after), expect names text the program's console must have printed by
+# the end, and expectlog text its STREGONE.LOG must hold. A run passes when every one
 # is found. Its console log, STREGONE.LOG and screenshots go to
 # tmp/runs/NAME-MACHINE.
 #
@@ -31,10 +32,11 @@ RUN=$REPO/extern/stdl/tests/hatari/run.sh
 [ -f "$REPO/dist/STREGONE.TOS" ] || { echo "No build: run build.sh first." >&2; exit 2; }
 
 # the commands, joined for run.sh; the expectations, one a line
-CMDS=$(grep -v '^[[:space:]]*\(#\|$\|expect \|expectlog \)' "$SCRIPT_FILE" \
+CMDS=$(grep -v '^[[:space:]]*\(#\|$\|expect \|expectlog \|cfg \)' "$SCRIPT_FILE" \
        | sed "s#@DIST@#$REPO/dist#g" | paste -sd ';' -)
 EXPECTS=$(sed -n 's/^[[:space:]]*expect //p' "$SCRIPT_FILE")
 EXPECTLOGS=$(sed -n 's/^[[:space:]]*expectlog //p' "$SCRIPT_FILE")
+CFGS=$(sed -n 's/^[[:space:]]*cfg //p' "$SCRIPT_FILE")
 
 failed=0
 for m in $MACHINES; do
@@ -45,7 +47,8 @@ for m in $MACHINES; do
     rm -rf "$R"
     mkdir -p "$R"
     : > "$R/hatari.cfg"
-    rm -f "$REPO/dist/STREGONE.LOG"
+    rm -f "$REPO/dist/STREGONE.LOG" "$REPO/dist/STREGONE.CFG"
+    [ -n "$CFGS" ] && printf '%s\n' "$CFGS" > "$REPO/dist/STREGONE.CFG"
     case $m in
       tt)     late="--memsize 2 --ttram 4 --addr24 off" ;;
       falcon) late="--memsize 4" ;;
@@ -59,6 +62,7 @@ for m in $MACHINES; do
     cp "$OUT/$NAME-$m.log" "$R/console.txt" 2>/dev/null
     cp "$OUT/shots_$NAME-$m"/* "$R/" 2>/dev/null
     cp "$REPO/dist/STREGONE.LOG" "$R/log.txt" 2>/dev/null
+    rm -f "$REPO/dist/STREGONE.CFG"
     tr -d '\r' < "$R/console.txt" 2>/dev/null | grep 'STREGONE' | sed "s/^/$m: /"
     ok=1
     while IFS= read -r want; do
@@ -69,7 +73,7 @@ for m in $MACHINES; do
       [ -z "$want" ] && continue
       grep -qF "$want" "$R/log.txt" 2>/dev/null || { echo "$m: missing \"$want\" in STREGONE.LOG"; ok=0; }
     done <<< "$EXPECTLOGS"
-    grep 'STREGONE:started' "$R/log.txt" 2>/dev/null | sed "s/^/$m: /"
+    grep 'STREGONE:\(started\|profile\)' "$R/log.txt" 2>/dev/null | sed "s/^/$m: /"
     if [ $ok = 1 ]; then echo "$m: pass ($R)"; else echo "$m: FAIL ($R)"; exit 1; fi
   ) || failed=1
 done

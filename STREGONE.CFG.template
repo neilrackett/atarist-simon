@@ -1,0 +1,15 @@
+# STREGONE.CFG: STregone's settings. Copy this file beside STREGONE.TOS
+# as STREGONE.CFG and change what you need; a setting left out keeps
+# its default, shown here. A line is "name = value", and # starts a
+# comment.
+
+# 1: a line to STREGONE.LOG every 10 seconds of what the frames cost;
+# 2: with each choice of an ST's 16 colours as well
+profile = 0
+
+# 1: the logic's opcodes and subroutines to STREGONE.LOG, as ScummVM's
+# --debugflags=opcode,subroutine prints them
+trace = 0
+
+# the random numbers' seed; 0 takes one from the machine
+seed = 0

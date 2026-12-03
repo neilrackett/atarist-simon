@@ -23,8 +23,14 @@ not needed. `tmp/` is ignored by Git: nothing of the game is committed.
 files with the version STregone plays, as ScummVM identifies it (the MD5
 of each file's first 5000 bytes), then by size and SHA-256, and copies the
 ones the engine reads as they are into `dist/DATA`. It needs only
-Python 3. Converting the music, the effects and the speech is still to
-come.
+Python 3. It then converts the sound effects and the speech to signed
+samples for the DMA sound of an STE, a TT or a Falcon: `EFFECTS.DAT`
+(2MB), and `SPEECH.IDX` with `SPEECH0.DAT` and on (98MB). With
+`--no-speech` it writes `SPEECH.IDX` alone, the lines' lengths, which
+time the speech where it is not heard: for a plain ST, or a small disk.
+A second run converts again only what changed.
+[Data format](data-format.md) has the files. Converting the music is
+still to come.
 
 ## Building
 

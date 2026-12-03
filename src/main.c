@@ -12,7 +12,8 @@
  * STREGONE:exit. Anything printed between would land on the picture,
  * so warnings and the trace go to STREGONE.LOG.
  *
- * Arguments, for a run from a shell: -t traces the logic's opcodes and
+ * STREGONE.CFG, beside it, has its settings (config.h). Arguments, for
+ * a run from a shell, override two: -t traces the logic's opcodes and
  * subroutines to STREGONE.LOG, as ScummVM's --debugflags=opcode,
  * subroutine prints them; -s N seeds the random numbers.
  */
@@ -23,6 +24,7 @@
 #include <mint/osbind.h>
 
 #include "agos.h"
+#include "config.h"
 #include "sys.h"
 #include "version.h"
 
@@ -47,15 +49,22 @@ static void free_memory(long *st, long *alt)
 int main(int argc, char *argv[])
 {
     long st, alt;
+    char bad[40];
     int i;
 
+    config_read("STREGONE.CFG", bad, sizeof(bad));
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-t") == 0) {
-            trace_channels |= (1u << kDebugOpcode) | (1u << kDebugSubroutine);
+            config.trace = 1;
         } else if (strcmp(argv[i], "-s") == 0 && i + 1 < argc) {
-            setRandomSeed((uint32)strtoul(argv[++i], NULL, 0));
+            config.seed = strtol(argv[++i], NULL, 0);
         }
     }
+    if (config.trace) {
+        trace_channels |= (1u << kDebugOpcode) | (1u << kDebugSubroutine);
+    }
+    /* ScummVM seeds from the time unless told; 1 is its random_seed=1 */
+    setRandomSeed(config.seed != 0 ? (uint32)config.seed : (uint32)Random());
 
     free_memory(&st, &alt);
     fprintf(stderr, "STREGONE %s\n", STREGONE_VERSION);
@@ -68,6 +77,9 @@ int main(int argc, char *argv[])
     if (agos_init() < 0) {
         sys_quit();
         return 1;
+    }
+    if (bad[0] != '\0') {
+        sys_log("STREGONE.CFG: \"%s\" is not a setting", bad);
     }
     free_memory(&st, &alt);
     sys_log("STREGONE:started, largest free block %ldK ST-RAM, %ldK alt-RAM", st, alt);

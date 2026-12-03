@@ -1,0 +1,44 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# profile: Hatari's profile of 15 seconds of the first room, which Esc
+# reaches, in tmp/profile.txt for tools/hatari_profile.py. Run the build
+# with its symbols, build/STREGONE.ELF copied over dist/STREGONE.TOS
+# (docs/testing.md), on one machine: tools/test_hatari.sh profile st
+cfg profile = 1
+cfg seed = 1
+waitfor STREGONE:ready
+waitfile STREGONE:started @DIST@/STREGONE.LOG
+fifo hatari-debug symbols prg
+sleep 3
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+waitfile STREGONE:pointer @DIST@/STREGONE.LOG
+sleep 10
+fifo hatari-debug profile on
+sleep 15
+fifo hatari-debug profile save @DIST@/../tmp/profile.txt
+sleep 3
+expect STREGONE:ready
+expectlog STREGONE:pointer

@@ -30,3 +30,7 @@ window.o writeChar __modsi3 1       # Elvira 1's counter
 vga.o vc53_dissolveIn __divsi3 1    # not in Simon 1's VGA table
 vga.o vc54_dissolveOut __divsi3 1   # not in Simon 1's VGA table
 vga.o vc61 __mulsi3 2               # Simon 1 has its own vc61
+
+# the profile's line (STREGONE.CFG's profile = 1), once each 10 seconds
+sys_atari.o profile_log __udivsi3 3
+sys_atari.o profile_log __umodsi3 2

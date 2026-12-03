@@ -636,6 +636,16 @@ void drawBackGroundImage(VC10_state *state)
     h = state->draw_height;
     w = state->draw_width;
     paletteMod = state->paletteMod;
+    if (paletteMod == 0) {
+        /* restoreBackGround's, every frame for each sprite redrawn: a
+         * copy, which memcpy does a long at a time */
+        do {
+            memcpy(dst, src, w);
+            dst += state->surf_pitch;
+            src += state->width;
+        } while (--h);
+        return;
+    }
     do {
         for (i = 0; i != w; i += 2) {
             dst[i] = src[i] + paletteMod;
@@ -680,10 +690,14 @@ void drawVertImageUncompressed(VC10_state *state)
     } while (--state->draw_height);
 }
 
+/* The loops' counts, the palette and the pitch are taken into locals
+ * first: the byte stores could alias the state, so gcc read them again
+ * for every pixel. A transparent byte (two pixels) is passed over whole,
+ * as most of a sprite's box is. */
 void drawVertImageCompressed(VC10_state *state)
 {
-    uint w, h;
-    byte *dstPtr;
+    uint w, h, dh, pitch;
+    byte *dstPtr, pal;
 
     state->x_skip *= 4;             /* reached */
 
@@ -696,39 +710,38 @@ void drawVertImageCompressed(VC10_state *state)
     if (!(state->flags & kDFNonTrans) && (state->flags & 0x40)) { /* reached */
         dstPtr += vcReadVar(252);
     }
-    w = 0;
+    pal = state->palette;
+    pitch = state->surf_pitch;
+    dh = state->draw_height;
+    w = state->draw_width;
     do {
-        byte color;
-
         const byte *src = vc10_depackColumn(state);
         byte *dst = dstPtr;
 
-        h = 0;
+        h = dh;
         if (state->flags & kDFNonTrans) {
             do {
-                byte colors = *src;
-                color = (colors / 16);
-                dst[0] = color | state->palette;
-                color = (colors & 15);
-                dst[1] = color | state->palette;
-                dst += state->surf_pitch;
-                src++;
-            } while (++h != state->draw_height);
+                byte colors = *src++;
+
+                dst[0] = (colors >> 4) | pal;
+                dst[1] = (colors & 15) | pal;
+                dst += pitch;
+            } while (--h);
         } else {
             do {
-                byte colors = *src;
-                color = (colors / 16);
-                if (color != 0)
-                    dst[0] = color | state->palette;
-                color = (colors & 15);
-                if (color != 0)
-                    dst[1] = color | state->palette;
-                dst += state->surf_pitch;
-                src++;
-            } while (++h != state->draw_height);
+                byte colors = *src++;
+
+                if (colors != 0) {
+                    if (colors >> 4)
+                        dst[0] = (colors >> 4) | pal;
+                    if (colors & 15)
+                        dst[1] = (colors & 15) | pal;
+                }
+                dst += pitch;
+            } while (--h);
         }
         dstPtr += 2;
-    } while (++w != state->draw_width);
+    } while (--w);
 }
 
 /* --- the screen ------------------------------------------------------- */
@@ -742,7 +755,9 @@ void updateBackendSurface(const Rect *area)
 {
     int x1, y1, x2, y2;
 
+    /* the screen written there may now differ from window 4 (draw.c) */
     if (area == NULL) {
+        noteWindow4(0, 0, 320, 200);
         sys_mark_all();
         return;
     }
@@ -751,8 +766,12 @@ void updateBackendSurface(const Rect *area)
     y1 = MAX(area->top, 0);
     x2 = MIN(area->right, (int)_screenSurface.w);
     y2 = MIN(area->bottom, (int)_screenSurface.h);
-    if (x1 < x2 && y1 < y2)
+    if (x1 < x2 && y1 < y2) {
+        int wx = _videoWindows[16] * 16, wy = _videoWindows[17];
+
+        noteWindow4(x1 - wx, y1 - wy, x2 - wx, y2 - wy);
         sys_mark(x1, y1, x2 - x1, y2 - y1);
+    }
 }
 
 void paletteFadeOut(byte *palPtr, uint num, uint size)

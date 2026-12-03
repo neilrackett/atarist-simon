@@ -1251,6 +1251,8 @@ void vc45_setWindowPalette(void)
     if (num == 4) {
         byte *dst = _window4BackScn->pixels;
 
+        noteWindow4(0, 0, width * 2, height);
+
         for (h = 0; h < height; h++) {
             for (w = 0; w < width; w++) {
                 uint16 val = read_le16(dst + w * 2);

@@ -6,7 +6,7 @@ Simon the Sorcerer engine for the Atari ST, TT & Falcon, by [Neil Rackett](https
 
 Simon the Sorcerer, the 1993 point-and-click adventure, on an Atari ST!
 
-STregone (from _stregone_, Italian for sorcerer) is an engine of its own
+STregone (from _stregone_, streh-GOH-neh, Italian for sorcerer) is an engine of its own
 for Simon the Sorcerer, written in C for the Atari ST family. It plays the
 game's own data, from the DOS CD version, on any ST with 4MB of RAM:
 
@@ -19,10 +19,10 @@ game's own data, from the DOS CD version, on any ST with 4MB of RAM:
 ScummVM already plays it on a TT or a Falcon, but needs 16MB or more to
 do so. STregone is built for the machines the game could have come out on.
 
-**Work in progress.** So far STregone plays the start of the intro, in
-16 colours on an ST and 256 on a TT or a Falcon, silent; it cannot be
-played yet. [AGENTS.md](AGENTS.md) has the design and what is still to
-do.
+**Work in progress.** So far STregone plays the intro and reaches the
+first room, in 16 colours on an ST and 256 on a TT or a Falcon, silent;
+it is not yet ready to be played. [AGENTS.md](AGENTS.md) has the design
+and what is still to do.
 
 - [Building](docs/building.md): the game's files, and building
 - [Testing](docs/testing.md): scripted test runs in Hatari

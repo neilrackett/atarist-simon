@@ -308,25 +308,22 @@ int agos_init(void)
 
     setupGame();
 
-    /* A machine without DMA sound cannot speak: as ScummVM's
-     * speech_mute, which leaves the text on the screen */
-    cfg_speech_mute = !sys_has_samples();
-
     /* AGOS's Sound opens the effects and speech files here; the
      * machine has them (sys_effect_play, sys_speech_play) */
 
     _copyProtection = cfg_copy_protection;
 
-    _speech = !cfg_speech_mute;
-    _subtitles = cfg_subtitles;
+    /* The English CD's scripts wait for its speech to end, so the game
+     * always speaks; where it is not heard (no DMA sound, or turned off)
+     * the machine times it, as ScummVM's mixer plays a muted voice */
+    _speech = true;
+    _speechHeard = !cfg_speech_mute;
 
-    /* English and German versions don't have full subtitles */
+    /* English and German versions don't have full subtitles: AGOS's
+     * logic runs as for the speech alone, and STregone prints the text
+     * the game has for a line where the line is not heard */
     _subtitles = false;
-
-    /* Default to speech only, if both speech and subtitles disabled */
-    if (!_speech && !_subtitles) {
-        _speech = true;
-    }
+    _speechText = cfg_subtitles || !sys_has_samples() || !_speechHeard;
 
     /* Setup mixer */
     syncSoundSettings();
@@ -525,7 +522,8 @@ void syncSoundSettings(void)
     if (newEffectsVolume != 0) {
         _effectsVolume = newEffectsVolume;
     }
-    _speech = !cfg_speech_mute;
+    _speechHeard = !cfg_speech_mute;
+    _speechText = cfg_subtitles || !sys_has_samples() || !_speechHeard;
 
     snd_syncSoundSettings();
 }
@@ -533,7 +531,7 @@ void syncSoundSettings(void)
 /* The engine into the settings, then to the sound playing */
 void syncSoundSettingsIntern(void)
 {
-    cfg_speech_mute = !_speech;
+    cfg_speech_mute = !_speechHeard;
     cfg_music_volume = _musicMuted ? 0 : _musicVolume;
     cfg_sfx_volume = _effectsMuted ? 0 : _effectsVolume;
 

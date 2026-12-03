@@ -1,0 +1,26 @@
+/*
+ * Copyright (C) 2026 Neil Rackett
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* config.h: STREGONE.CFG's settings (config.c reads them) */
+
+#ifndef STREGONE_CONFIG_H
+#define STREGONE_CONFIG_H
+
+typedef struct {
+    long profile;   /* 1: a line to STREGONE.LOG each 10 seconds of what
+                     * the frames cost; 2: and a line for each choice
+                     * of an ST's colours */
+    long trace;     /* 1: the logic's opcodes and subroutines to
+                     * STREGONE.LOG, as ScummVM's opcode,subroutine */
+    long seed;      /* the random numbers' seed */
+} Config;
+
+extern Config config;
+
+/* reads PATH into config: the number of settings read, 0 without the
+ * file; BAD gets the first line or name it did not know, or "" */
+int config_read(const char *path, char *bad, int badlen);
+
+#endif /* STREGONE_CONFIG_H */

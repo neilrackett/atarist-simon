@@ -1450,7 +1450,7 @@ void os1_screenTextMsg(void)
         playSpeech(speechId, vgaSpriteId);
     }
 
-    if (stringPtr != NULL && stringPtr[0] != 0 && (speechId == 0 || _subtitles)) {
+    if (stringPtr != NULL && stringPtr[0] != 0 && (speechId == 0 || _subtitles || _speechText)) {
         printScreenText(vgaSpriteId, color, (const char *)stringPtr, tl->x, tl->y, tl->width);
     }
 }
@@ -1478,7 +1478,7 @@ void os1_screenTextPObj(void)
         playSpeech(subObject->objectFlagValue[offs] + 3550, vgaSpriteId);
     }
 
-    if (subObject != NULL && (subObject->objectFlags & kOFText) && _subtitles) {
+    if (subObject != NULL && (subObject->objectFlags & kOFText) && (_subtitles || _speechText)) {
         const char *stringPtr = (const char *)getStringPtrByID(subObject->objectFlagValue[0], false);
         TextLocation *tl = getTextLocation(vgaSpriteId);
         char buf[256];
@@ -1557,7 +1557,7 @@ void os1_scnTxtLongText(void)
     if (_speech && speechId != 0) {
         playSpeech(speechId, vgaSpriteId);
     }
-    if (stringPtr != NULL && stringPtr[0] != 0 && _subtitles) {
+    if (stringPtr != NULL && stringPtr[0] != 0 && (_subtitles || _speechText)) {
         printScreenText(vgaSpriteId, color, stringPtr, tl->x, tl->y, tl->width);
     }
 }

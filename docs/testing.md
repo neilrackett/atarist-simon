@@ -43,15 +43,48 @@ A script is the driver's commands, one a line, with `#` comments:
 | `text STR` | types STR |
 | `expect TEXT` | not sent: the run passes only if the console has printed TEXT by its end |
 | `expectlog TEXT` | not sent: the run passes only if `STREGONE.LOG` holds TEXT by its end |
+| `cfg LINE` | not sent: a line of `dist/STREGONE.CFG` for the run, which is removed after it (`STREGONE.CFG.template` has the settings) |
 
 ## The scripts
 
 | Script | What it checks |
 | --- | --- |
 | `intro` | the engine starts and plays the start of the intro, in 16 colours on an ST and 256 on a TT or a Falcon; `STREGONE.LOG` gives the memory left once it has started |
+| `room` | Esc skips the intro to the first room, Simon's, where the game shows the pointer; two pictures of it, and the frames' cost in `STREGONE.LOG` |
+| `profile` | Hatari's profile of the first room (below); not one of the tests |
 
 `make play` plays the build in a window instead: `MACHINE=st`, `ste` (the
 default), `megaste`, `tt` or `falcon`, and `MONITOR=rgb` or `vga`.
+
+## What a frame costs
+
+`profile = 1` in `STREGONE.CFG` (the `room` script sets it) has the
+program write a line to `STREGONE.LOG` every 10 seconds:
+
+```
+STREGONE:profile 10s: 64 frames, work 38.95ms a frame (most 153.95), 34 of 97 groups marked a frame, timer 128 of 201, 0 remaps of 0.00ms, idle 0ms
+```
+
+The frames shown; the presenter's work a frame, and its most (all but
+the flip's wait); the groups converted of those the engine marked; the
+VGA's timer runs against the 200 that 10 seconds should have, which is
+the game's speed; an ST's new choices of colour and what each cost; and
+the time the engine waited for its next tick. `profile = 2` adds a line
+for each choice. Hatari's numbers compare one build with another; they
+do not say what a real machine's frame costs.
+
+To see where the time goes, Hatari's profiler needs the program with its
+symbols, which the build strips from `dist/STREGONE.TOS`:
+
+```
+cp build/STREGONE.ELF dist/STREGONE.TOS
+tools/test_hatari.sh profile st
+python3 tools/hatari_profile.py tmp/profile.txt
+rm dist/STREGONE.TOS && STCMD_NO_TTY=1 stcmd make     # stripped again
+```
+
+`hatari_profile.py` lists the functions that took the most cycles, each
+with its own and with what it called.
 
 ## On the host
 
@@ -83,7 +116,7 @@ millisecond.
 | `-d MS`, `-o DIR` | a picture every MS milliseconds, into DIR |
 | `-q` | pictures in an ST's 16 colours, through the quantiser |
 | `-m` | reports any screen write the engine did not mark |
-| `-S` | pretends to have DMA sound, each speech a second long |
+| `-S` | pretends to have DMA sound: effects, and the speech heard; it is timed by its length in `SPEECH.IDX` either way |
 | `-E`, `-P`, `-A` | traces events, palette changes and sound |
 
 ### Against ScummVM

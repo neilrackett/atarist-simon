@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Neil Rackett
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-convert.py SRC OUT
+convert.py [--no-speech] SRC OUT
 
 Makes STregone's DATA folder (OUT, usually dist/DATA) from the game's
 own files in SRC (usually tmp/Simon1): the DOS CD version of Simon the
@@ -18,18 +18,27 @@ Sorcerer, copied from your own CD.
    68000; only the GME's index is little-endian, and the engine swaps
    it when it loads it.
 
-Music (the GME's GMF tracks to STDL's YM streams), sound effects and
-speech (EFFECTS.VOC and SIMON.VOC to signed samples at a DMA rate) are
-converted by later steps of this script, still to come.
+3. Converts the sound effects (EFFECTS.VOC to EFFECTS.DAT) and the
+   speech (SIMON.VOC to SPEECH.IDX and SPEECH0.DAT..) to signed samples
+   at 12,517Hz, for the DMA sound of an STE, a TT or a Falcon
+   (tools/voc.py). --no-speech writes only SPEECH.IDX, the clips'
+   lengths, which time the speech where it is not heard: about 100MB
+   less. Without SIMON.VOC or EFFECTS.VOC that part is left out.
 
-Needs only Python 3's standard library. A file is copied again only when
-its size or time differs, so a second run is quick.
+Music (the GME's GMF tracks to STDL's YM streams) is converted by a
+later step of this script, still to come.
+
+Needs only Python 3's standard library. A file is copied or converted
+again only when its source or this script changed, so a second run is
+quick.
 """
 
 import hashlib
 import os
 import shutil
 import sys
+
+import voc
 
 # ScummVM's detection (engines/agos/detection_tables.h): the MD5 of each
 # file's first 5000 bytes, and what STregone has been checked against in
@@ -51,6 +60,15 @@ VERSIONS = [
         },
     },
 ]
+
+# the sound, checked by size and SHA-256 where it is there (it is not in
+# ScummVM's detection)
+SOUNDS = {
+    "EFFECTS.VOC": (3516600,
+                    "6061ec89ceced509c34776fc53ad229322b17e9e91ac4b618f983a9b7ec92bc2"),
+    "SIMON.VOC": (170329792,
+                  "2ed91cc60cd7a6bb0d0a30e06d749acefecdcfa724dca871f2ef19de52ebbf48"),
+}
 
 # what the engine reads, copied as it is
 COPIED = ["SIMON.GME", "GAMEPC", "ICON.DAT", "TBLLIST", "STRIPPED.TXT"]
@@ -114,11 +132,55 @@ def copy(path, out, name):
     return True
 
 
+def stale(outputs, inputs):
+    """Whether any of OUTPUTS is missing or older than any of INPUTS."""
+    newest = max(os.path.getmtime(p) for p in inputs)
+    for p in outputs:
+        if not os.path.exists(p) or os.path.getmtime(p) < newest:
+            return True
+    return False
+
+
+def sound(src, out, with_speech):
+    here = [os.path.abspath(__file__), voc.__file__]
+    for name, (size, digest) in SOUNDS.items():
+        p = find(src, name)
+        if p is None:
+            print("convert.py: no %s, so no %s" % (name, "speech" if name == "SIMON.VOC"
+                                                     else "sound effects"))
+            continue
+        if os.path.getsize(p) != size or sha256(p) != digest:
+            die("%s is not as STregone was checked against (size or SHA-256): "
+                "is the copy damaged?" % name)
+        if name == "EFFECTS.VOC":
+            dst = os.path.join(out, "EFFECTS.DAT")
+            if stale([dst], [p] + here):
+                n, k = voc.effects(p, dst)
+                print("convert.py: %d sound effects (%d entries) into EFFECTS.DAT" % (k, n))
+        else:
+            outs = [os.path.join(out, "SPEECH.IDX")]
+            if with_speech:
+                outs.append(os.path.join(out, "SPEECH0.DAT"))
+            # a conversion with speech, then one without, or the reverse
+            had = os.path.exists(os.path.join(out, "SPEECH0.DAT"))
+            if stale(outs, [p] + here) or had != with_speech:
+                n, k, files = voc.speech(p, out, with_speech)
+                if with_speech:
+                    print("convert.py: %d speech clips (%d entries) into SPEECH.IDX and "
+                          "%d SPEECHn.DAT" % (k, n, files))
+                else:
+                    print("convert.py: %d speech clips' lengths (%d entries) into "
+                          "SPEECH.IDX, no speech" % (k, n))
+
+
 def main(argv):
-    if len(argv) != 3:
+    args = argv[1:]
+    with_speech = "--no-speech" not in args
+    args = [a for a in args if a != "--no-speech"]
+    if len(args) != 2 or any(a.startswith("-") for a in args):
         sys.stderr.write(__doc__)
         return 2
-    src, out = argv[1], argv[2]
+    src, out = args
     if not os.path.isdir(src):
         die("no folder %s" % src)
     version, paths = identify(src)
@@ -132,6 +194,7 @@ def main(argv):
             die("no %s in %s" % (name, src))
         copied += copy(p, out, name)
     print("convert.py: %d of %d files copied into %s" % (copied, len(COPIED), out))
+    sound(src, out, with_speech)
     return 0
 
 

@@ -29,6 +29,7 @@ typedef struct Quant {
     uint32 weight[256];     /* the weights it was made with */
     int used;               /* slots in use: 0 until the first choice */
     uint32 since;           /* groups of the picture changed since */
+    uint32 far0;            /* the weight far from its slot at the choice */
     byte fresh[256];        /* colours drawn since the last update: the
                              * presenter sets one for each pixel it
                              * converts */
@@ -54,8 +55,8 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight);
  * again. */
 bool quant_follow(Quant *q, const byte *rgb);
 
-/* The pixels' counts, a colour each: every pixel of every fourth row
- * of a w by h byte-a-pixel picture, added to weight. */
+/* The pixels' counts, a colour each: every other pixel of every fourth
+ * row of a w by h byte-a-pixel picture, added to weight. */
 void quant_count(const byte *pixels, int w, int h, int pitch, uint32 *weight);
 
 /* An ST's screen, once a frame, after the picture is converted: rgb
@@ -67,6 +68,9 @@ void quant_count(const byte *pixels, int w, int h, int pitch, uint32 *weight);
  * The 16 are chosen again for what is shown for other new colours, for
  * a colour drawn that the choice did not weigh and that is not black
  * now, and for a picture mostly new under colours not faded to dark. */
+/* why the last update chose or followed, for a trace */
+extern const char *quant_why;
+
 int quant_update(Quant *q, const byte *rgb, const byte *target, bool changed,
                  uint32 groups, const byte *pixels);
 

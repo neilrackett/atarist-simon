@@ -23,6 +23,9 @@
 #include "agos.h"
 #include "sys.h"
 
+/* timerProc's runs from delay (sys.h), for the profile */
+uint32 sys_timer_runs;
+
 /* Common::KEYCODE_EQUALS, which agos.h does not name */
 enum {
     KEYCODE_EQUALS = 61
@@ -408,14 +411,17 @@ void delay(uint amount)
         while (!_inCallBack && cur >= _lastVgaTick + vgaPeriod && !_pause) {
             _lastVgaTick += vgaPeriod;
 
-            /* don't get too many frames behind */
+            /* don't get too many frames behind; AGOS's own puts the next
+             * tick a period on, and a machine that is behind then sleeps
+             * till it, so here it is due at once, one more and no more */
             if (cur >= _lastVgaTick + vgaPeriod * 2) {
-                _lastVgaTick = cur;
+                _lastVgaTick = cur - vgaPeriod;
             }
 
             _inCallBack = true;
             timerProc();
             _inCallBack = false;
+            sys_timer_runs++;
         }
 
         while (sys_poll_event(&event)) {
@@ -524,7 +530,15 @@ void delay(uint amount)
         if (this_delay > amount) {
             this_delay = amount;
         }
-        sys_delay(this_delay);
+        /* ScummVM sleeps each pass; not when the VGA's next tick is due
+         * already, as on a machine slower than the game it is: that
+         * time is timerProc's */
+        cur = sys_millis();
+        if (_inCallBack || _pause) {
+            sys_delay(this_delay);
+        } else if (cur < _lastVgaTick + vgaPeriod) {
+            sys_delay_tick(this_delay, _lastVgaTick + vgaPeriod - cur);
+        }
 
         cur = sys_millis();
     } while (cur < start + amount && !shouldQuit());

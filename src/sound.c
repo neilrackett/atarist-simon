@@ -12,11 +12,15 @@
  * as the snd_* calls, over the machine's (sys.h).
  *
  * The music is the GME's 35 GMF tracks, each converted to a file of its
- * own and played by number on the YM2149. The effects and speech are
- * EFFECTS.VOC's and SIMON.VOC's clips, converted, and played by number
- * where the machine has DMA sound. A plain ST has neither: there,
- * nothing plays and the voice is never active.
+ * own and played by number on the YM2149. The effects are EFFECTS.VOC's
+ * clips, converted, and played by number where the machine has DMA
+ * sound. The speech is SIMON.VOC's, converted, and found through
+ * SPEECH.IDX; it is played on every machine, heard where it can be and
+ * otherwise timed, as ScummVM's mixer plays a muted voice: the English
+ * CD's scripts wait for the speech to end.
  */
+
+#include <stdio.h>
 
 #include "agos.h"
 #include "sys.h"
@@ -26,19 +30,47 @@ static bool musicPaused;
 
 /* --- AGOS's Sound class (sound.cpp) ---------------------------------- */
 
+/* SPEECH.IDX (docs/data-format.md): a count, then ten bytes a clip,
+ * its file, offset and length; opened at the first line and kept */
+static Stream *speechIdx;
+static uint16 speechCount;
+static bool speechIdxTried;
+
+/* a line's length where there is no SPEECH.IDX: two seconds */
+#define SPEECH_UNKNOWN (2 * 12517)
+
 void snd_playVoice(uint sound)
 {
-    if (!sys_has_samples()) {
-        return;
-    }
+    byte rec[10];
+    uint file = 0;
+    uint32 offset = 0, length = SPEECH_UNKNOWN;
 
     sys_speech_stop();
-    /* speech off: ScummVM's mixer plays it at no volume; here it is not
-     * played at all */
-    if (!_speech) {
-        return;
+    if (!speechIdxTried) {
+        speechIdxTried = true;
+        speechIdx = stream_open("SPEECH.IDX");
+        if (speechIdx != NULL) {
+            speechCount = stream_readUint16BE(speechIdx);
+        } else {
+            warning("No SPEECH.IDX: each line of speech is timed at two seconds");
+        }
     }
-    sys_speech_play(sound);
+    if (speechIdx != NULL) {
+        if (sound >= speechCount
+            || !stream_seek(speechIdx, (int32)(2 + sound * 10), SEEK_SET)
+            || stream_read(speechIdx, rec, 10) != 10) {
+            return;
+        }
+        file = rec[0];
+        offset = read_be32(rec + 2);
+        length = read_be32(rec + 6);
+        if (length == 0) {
+            return;
+        }
+    }
+    /* speech off: ScummVM's mixer plays it at no volume; here it is
+     * timed */
+    sys_speech_play(file, offset, length, sys_has_samples() && _speechHeard);
 }
 
 void snd_playEffects(uint sound)
@@ -64,23 +96,21 @@ void snd_playAmbient(uint16 sound)
 
 void snd_stopVoice(void)
 {
-    if (sys_has_samples()) {
-        sys_speech_stop();
-    }
+    sys_speech_stop();
 }
 
 /* the mixer's channels, speech and effects; the music is not one */
 void snd_stopAll(void)
 {
+    sys_speech_stop();
     if (sys_has_samples()) {
-        sys_speech_stop();
         sys_effect_stop();
     }
 }
 
 bool snd_isVoiceActive(void)
 {
-    return sys_has_samples() && sys_speech_active();
+    return sys_speech_active();
 }
 
 bool snd_isSfxActive(void)
