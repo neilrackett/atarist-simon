@@ -1,5 +1,7 @@
 # STregone
 
+<img src="./docs/images/stregone.png" alt="Simon's room, the first in the game, in 16 colours on an Atari ST and in 256 on a TT" width="1296" height="400"/>
+
 Simon the Sorcerer engine for the Atari ST, TT & Falcon, by [Neil Rackett](https://neilrackett.com/atarist)
 
 ## Introduction
@@ -21,26 +23,30 @@ do so. STregone is built for the machines the game could have come out on.
 
 **Work in progress.** So far STregone plays the intro and reaches the
 first room, in 16 colours on an ST and 256 on a TT or a Falcon, with its
-music, speech and sound effects; it is not yet ready to be played. [AGENTS.md](AGENTS.md) has the design
-and what is still to do.
+music, speech and sound effects, and saves and loads the game; it is not
+yet ready to be played through, and has not yet been run on a real
+machine. [AGENTS.md](AGENTS.md) has the design and what is still to do.
 
 - [Building](docs/building.md): the game's files, and building
 - [Testing](docs/testing.md): scripted test runs in Hatari
+- [Checklist](docs/checklist.md): what to try on a real machine
 
 ## Run
 
 STregone plays the game's own data, which isn't included here. You need
-the DOS CD version of Simon the Sorcerer.
+the DOS CD version of Simon the Sorcerer, and Python 3 to convert its
+files on your computer.
 
-1. Copy the game's files from the CD, or from where it installed them,
-   into `tmp/Simon1` (see [Building](docs/building.md) for which)
-1. Run `./build.sh` (see [Building](docs/building.md)), which also
-   fetches [STDL](https://github.com/neilrackett/atarist-stdl), a
-   submodule
-1. Copy `STREGONE.TOS` and the `DATA` folder in `dist` to a folder on
-   your Atari's hard disk and run `STREGONE.TOS`
+1. Download `STREGONE.TOS` and `tools.zip` from the
+   [latest release](https://github.com/neilrackett/atarist-stregone/releases/tag/latest)
+1. Unzip `tools.zip`, then run `python3 convert.py CD DATA`, where `CD`
+   is the folder with the game's files in it (see
+   [Building](docs/building.md) for which); add `--no-speech` for a
+   plain ST or a small disk
+1. Copy `STREGONE.TOS` and the `DATA` folder to a folder on your Atari's
+   hard disk and run `STREGONE.TOS`
 
-To try it first, `make play` plays it in [Hatari](https://www.hatari-emu.org).
+To build it yourself, see [Build](#build).
 
 ## Controls
 
@@ -80,12 +86,16 @@ setting.
 1. Install [atarist-toolkit-docker](https://github.com/neilrackett/atarist-toolkit-docker),
    whose `stcmd` carries the `m68k-atari-mint` cross compiler, and
    `python3`
+1. Copy the game's files from the CD, or from where it installed them,
+   into `tmp/Simon1` (see [Building](docs/building.md) for which)
 1. Open the command line and navigate to the project directory
-1. Run `./build.sh` to check and copy the game's files and compile the
-   engine
+1. Run `./build.sh` to check and convert the game's files and compile
+   the engine; it also fetches
+   [STDL](https://github.com/neilrackett/atarist-stdl), a submodule
 1. `STREGONE.TOS` and its `DATA` folder will be created in `dist`
 
-`stcmd make` compiles the program alone, into `dist/STREGONE.TOS`.
+`stcmd make` compiles the program alone, into `dist/STREGONE.TOS`. To
+try it first, `make play` plays it in [Hatari](https://www.hatari-emu.org).
 
 ## Credits
 

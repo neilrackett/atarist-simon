@@ -206,10 +206,20 @@ def to_smf(data):
     return smf, seconds, loop
 
 
+def stdlconv_dir():
+    """Where STDL's stdlconv.py is: beside this file, as the release's
+    tools.zip has it, or else in the submodule."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if os.path.isfile(os.path.join(here, "stdlconv.py")):
+        return here
+    return STDLCONV
+
+
 def stdlconv():
-    """STDL's stdlconv, imported from the submodule."""
-    if STDLCONV not in sys.path:
-        sys.path.insert(0, STDLCONV)
+    """STDL's stdlconv, imported from stdlconv_dir()."""
+    where = stdlconv_dir()
+    if where not in sys.path:
+        sys.path.insert(0, where)
     import stdlconv as conv
     return conv
 

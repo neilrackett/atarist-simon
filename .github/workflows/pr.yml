@@ -1,0 +1,74 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: PR
+
+# Does it build, and does the converter start? This runs the same build
+# as release.yml, so a pull request that would break the release fails
+# here instead, and it publishes nothing and keeps no artifacts. The
+# tests in tests/ need the game's data and Hatari, which a runner does
+# not have: run them with tools/test_hatari.sh (docs/testing.md).
+
+on:
+  pull_request:
+    branches:
+      - main
+    # Documentation cannot break the build (the same list as release.yml).
+    # Nothing on main requires this check: if a rule ever does, these
+    # pull requests would wait on it forever, so drop this filter then.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+  workflow_dispatch:
+
+# Read-only: this workflow runs code from a contributor's branch, so it
+# gets nothing it does not need. release.yml holds the write token.
+permissions:
+  contents: read
+
+# A force-push mid-review should not leave two builds racing to report.
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # stcmd runs docker with -it unless this is set, and a runner has no
+  # terminal.
+  STCMD_NO_TTY: 1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code, and STDL (extern/stdl)
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Install the Atari ST toolkit
+        # Generates /usr/local/bin/stcmd, which runs the m68k build in a
+        # container. Through GitHub's API (gh), with the plain download
+        # as the fallback, to a file and then run: piped to bash, an
+        # error page from the download would go in as a script.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download latest -R sidecartridge/atarist-toolkit-docker \
+              -p install_atarist_toolkit_docker.sh -D "$RUNNER_TEMP" \
+            || curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 \
+              -o "$RUNNER_TEMP/install_atarist_toolkit_docker.sh" \
+              https://github.com/sidecartridge/atarist-toolkit-docker/releases/latest/download/install_atarist_toolkit_docker.sh
+          bash "$RUNNER_TEMP/install_atarist_toolkit_docker.sh"
+
+      - name: Build STREGONE.TOS
+        # The Makefile's default target: dist/STREGONE.TOS, STDL's
+        # libcmini archive, and libcallcheck, which fails the build on
+        # libgcc arithmetic that libcalls.allow does not allow
+        run: stcmd make VERSION="$(git rev-parse --short HEAD)"
+
+      - name: Check the converter starts
+        # convert.py and its modules, and STDL's stdlconv, as build.sh
+        # runs them (python3 -I); converting needs the game's files
+        run: |
+          python3 -I -c 'import sys; sys.path.insert(0, "tools"); import convert, gmf; gmf.stdlconv()'

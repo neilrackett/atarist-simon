@@ -13,6 +13,7 @@ things are.
 | --- | --- |
 | getting the game's files, building, `make` | [docs/building.md](docs/building.md) |
 | test scripts, machines, screenshots | [docs/testing.md](docs/testing.md) |
+| trying a release on a real machine | [docs/checklist.md](docs/checklist.md) |
 | STDL, before writing anything that touches the machine | [.claude/skills/stdl/SKILL.md](.claude/skills/stdl/SKILL.md) |
 
 ## Rules
@@ -252,5 +253,8 @@ In order; each step ends running.
    The keys are AGOS's, and an Atari's keypad - and + as well.
    `STREGONE.CFG` sets the volumes, the speech and the subtitles
    (`STREGONE.CFG.template`).
-6. **A release**: the docs, a picture, workflows, a checklist played on
-   real machines.
+6. **A release**: the picture, the workflows (`pr.yml`, and
+   `release.yml`'s rolling `latest`: the program, its settings'
+   template and the converter as `tools.zip`, never the game's data)
+   and the checklist are done. Still to do: the checklist played on a
+   real ST, STE, TT and Falcon.

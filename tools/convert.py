@@ -27,7 +27,8 @@ Sorcerer, copied from your own CD.
 
 4. Converts the music, the GME's 35 GMF tracks, to STDL's YM2149
    register streams, MUS00.STM to MUS34.STM (tools/gmf.py, through
-   STDL's stdlconv in extern/stdl).
+   STDL's stdlconv in extern/stdl, or beside this script as the
+   release's tools.zip has it).
 
 Needs only Python 3's standard library. A file is copied or converted
 again only when its source or this script changed, so a second run is
@@ -39,8 +40,11 @@ import os
 import shutil
 import sys
 
-import gmf
-import voc
+# its own modules, beside it: python3 -I, as build.sh runs it, leaves
+# the script's folder off the path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gmf  # noqa: E402
+import voc  # noqa: E402
 
 # ScummVM's detection (engines/agos/detection_tables.h): the MD5 of each
 # file's first 5000 bytes, and what STregone has been checked against in
@@ -177,7 +181,7 @@ def sound(src, out, with_speech):
 
 def music(gme, out):
     here = [os.path.abspath(__file__), gmf.__file__,
-            os.path.join(gmf.STDLCONV, "stdlconv.py")]
+            os.path.join(gmf.stdlconv_dir(), "stdlconv.py")]
     outs = [os.path.join(out, "MUS%02d.STM" % n) for n in range(gmf.TRACKS)]
     if not stale(outs, [gme] + here):
         return

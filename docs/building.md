@@ -32,6 +32,11 @@ Last it converts the music for the YM2149, `MUS00.STM` to `MUS34.STM`,
 with STDL's converter from the submodule. A second run converts again
 only what changed. [Data format](data-format.md) has the files.
 
+The release's `tools.zip` is the same converter, `convert.py` and its
+modules with STDL's `stdlconv.py` beside them, for a player who has not
+cloned the repository: `python3 convert.py CD DATA` makes the `DATA`
+folder from the game's files in `CD`.
+
 ## Building
 
 [atarist-toolkit-docker](https://github.com/neilrackett/atarist-toolkit-docker)
@@ -58,3 +63,14 @@ it, checks and copies the game's files, and compiles
 
 `dist` holds only what the Atari needs: copy `STREGONE.TOS` and its
 `DATA` folder to a folder on the Atari's hard disk.
+
+## Releases
+
+Two workflows build the program on GitHub, in the same toolkit's
+container. `pr.yml` checks that a pull request builds and that the
+converter starts. `release.yml` runs on every push to `main` that
+changes more than the docs: it builds `STREGONE.TOS`, packs `tools.zip`,
+and replaces both, with `STREGONE.CFG.template`, on the rolling
+`latest` release, whose tag it then moves to the commit. Neither has the
+game's files, so neither runs the tests: those run in Hatari, on a
+computer with the CD's files ([Testing](testing.md)).

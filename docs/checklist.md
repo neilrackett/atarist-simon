@@ -1,0 +1,59 @@
+# Checklist for a real machine
+
+Hatari runs the tests ([Testing](testing.md)), but only a real machine
+says how STregone plays: its speed, its sound, and its hard disk. Each
+release is tried on these, with the full `DATA` folder (speech and all):
+
+| Machine | Memory |
+| --- | --- |
+| ST | 4MB |
+| STE | 4MB |
+| TT | 2MB of ST-RAM and 4MB of TT-RAM |
+| Falcon | 4MB |
+
+Put `profile = 1` in `STREGONE.CFG` beside the program first, so that
+`STREGONE.LOG` records what each 10 seconds cost. Keep the log of each
+machine, with its TOS and its hard disk driver.
+
+## Starting
+
+- [ ] `STREGONE.TOS` starts, printing its version, and `STREGONE.LOG`
+      says what it found: the screen's planes, the sound, and the
+      memory left once it has started (`STREGONE:started`)
+- [ ] The intro's pictures and fades: 16 colours on an ST or an STE, 256
+      on a TT or a Falcon
+- [ ] The music plays from the start of the intro. Nobody has listened
+      to the YM2149's arrangement yet: note any track that sounds wrong
+- [ ] On an STE, a TT or a Falcon, the speech is heard, and the mouths
+      move with it; the effects play. On an ST, each line's text is shown
+      for as long as it would be spoken
+- [ ] Esc skips the intro to Simon's room
+
+## Playing
+
+- [ ] The pointer moves smoothly, and the verbs light as it passes
+- [ ] Simon walks where he is sent, and round what is in his way
+- [ ] Look at, Pick up and Use work on the room's things, and the
+      inventory's arrows scroll it
+- [ ] The room plays at the game's speed: compare with the log's `work`
+      and `timer` (docs/testing.md has the line)
+- [ ] A room change: the next room's picture, colours and music
+
+## Keys and settings
+
+- [ ] P pauses the game, its music and its speech, and P again goes on
+- [ ] M turns the music off and on; + and -, and the keypad's, change
+      its volume
+- [ ] S turns the effects off and on
+- [ ] F1, F2 and F3 change how long the text stays
+- [ ] `speech = 0` in `STREGONE.CFG`: the lines' text shown, not heard;
+      `subtitles = 1`: both
+
+## Saving and loading
+
+- [ ] Alt and 1 saves (`SIMON1.001` beside the program); Ctrl and 1
+      loads it back
+- [ ] The postcard in Simon's pocket: Save, a name typed, then Load from
+      its list
+- [ ] Quit, from the postcard, returns to the desktop, with its colours
+      and the sound as they were
