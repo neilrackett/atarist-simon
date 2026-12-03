@@ -6,20 +6,36 @@
 /*
  * quant.c: an ST's 16 colours chosen from the game's 256 (quant.h).
  *
- * The 16 are found by a weighted median cut of the colours on the
- * screen, then two rounds of k-means, slot 0 kept for colour 0.
- * Weights are counts of pixels, at most 65535 a colour, so every sum
- * of a weight times a channel is a 16 by 16 multiply and every mean a
- * 32 by 16 divide: no 32-bit arithmetic calls on a 68000. It runs when
- * the picture changes, not every frame, and a 68000 still feels it: a
- * distance is three squares from a table, shifted and added, as a
- * muls.w is 70 cycles and a choice measures some 12,000 distances.
+ * The 16 are found as the ST port of REminiscence finds its own
+ * (neilrackett/atarist-reminiscence, src/st_palette.cpp): the colours
+ * compared as the eye sees them, in CIELAB (lab.h), merged closest pair
+ * first with the distance times the smaller weight, so that a rare
+ * colour gives way to a common one, and each group shown in its
+ * heaviest colour, not an average, which would smear the colours that
+ * matter most into the rest. The distance is squared, so that a colour
+ * unlike the others (a fire, a face) costs more to lose. To be quick on
+ * a 68000, a weighted median cut makes CUT groups first, each its
+ * heaviest colour, and the merge takes those to 15; slot 0 is kept for
+ * colour 0. The slots are rounded to the STE's steps, where STDL's
+ * registers would cut them down, a step darker. Measured on the host's
+ * pictures of the first rooms (tests/host/rooms.txt), against the
+ * median cut and k-means this replaced, the error a pixel is a fifth
+ * less on the mean and a third less on the worst twentieth of the
+ * pixels (CIELAB's delta E, 9.0 to 7.2 and 32 to 22); a new room's
+ * choice takes about a tenth longer.
+ *
+ * Weights are counts of pixels, at most 65535 a colour, so every
+ * product is a 16 by 16 multiply: no 32-bit arithmetic calls on a
+ * 68000. It runs when the picture changes, not every frame, and a
+ * 68000 still feels it: an RGB distance is three squares from a table,
+ * shifted and added, as a muls.w is 70 cycles.
  */
 
 #include <string.h>
 #include <stdl/stdl_math.h>
 
 #include "quant.h"
+#include "lab.h"
 
 #define MAXW 65535u
 
@@ -43,6 +59,43 @@ static inline int absdiff(int a, int b)
     return a > b ? a - b : b - a;
 }
 
+/* an 8-bit channel to the nearest of the STE's 16 steps, made at the
+ * first choice: v to s where s * 17 is nearest v */
+static byte step16[256];
+
+static void make_steps(void)
+{
+    int v, s = 0;
+
+    for (v = 0; v < 256; v++) {
+        if (v > s * 17 + 8) {
+            s++;
+        }
+        step16[v] = (byte)s;
+    }
+}
+
+/* a colour's CIELAB, at the STE's steps */
+static inline const byte *lab_of(const byte *c)
+{
+    return lab4096[(step16[c[0]] << 8) | (step16[c[1]] << 4) | step16[c[2]]];
+}
+
+/* the distance of two CIELAB colours: the channels' differences added
+ * (L* counts twice as it is stored doubled), at most 765 */
+static inline unsigned labdist(const byte *a, const byte *b)
+{
+    return (unsigned)(absdiff(a[0], b[0]) + absdiff(a[1], b[1]) + absdiff(a[2], b[2]));
+}
+
+/* a slot's colour rounded to the STE's steps */
+static inline void round_slot(byte *s)
+{
+    s[0] = (byte)(step16[s[0]] * 17);
+    s[1] = (byte)(step16[s[1]] * 17);
+    s[2] = (byte)(step16[s[2]] * 17);
+}
+
 /* distance between two colours, the green weighted most, as the eye
  * does: 3r^2 + 4g^2 + 2b^2, at most 9 * 255^2, which fits a long */
 static inline __attribute__((always_inline)) uint32 dist(const byte *a, const byte *b)
@@ -54,29 +107,27 @@ static inline __attribute__((always_inline)) uint32 dist(const byte *a, const by
     return (r << 1) + r + (g << 2) + (bl << 1);
 }
 
-/* the slot nearest a colour: green first, as it weighs most, and a slot
- * left as soon as its partial sum is no better than the best */
-static int nearest(const Quant *q, const byte *c)
+/* the slot nearest a colour, in CIELAB: L* first, as it differs most,
+ * and a slot left as soon as its partial sum is no better than the
+ * best. slab holds the slots' CIELAB. */
+static int nearest(const Quant *q, const byte (*slab)[3], const byte *c)
 {
-    uint32 best = 0xFFFFFFFFu;
-    const byte *s = q->slot;
-    int i, n = 0, r = c[0], g = c[1], b = c[2];
+    const byte *l = lab_of(c);
+    unsigned best = 0xFFFFu;
+    int i, n = 0;
 
-    for (i = 0; i < q->used; i++, s += 3) {
-        uint32 d = (uint32)sq[absdiff(g, s[1])] << 2;
+    for (i = 0; i < q->used; i++) {
+        const byte *s = slab[i];
+        unsigned d = (unsigned)absdiff(l[0], s[0]);
 
         if (d >= best) {
             continue;
         }
-        {
-            uint32 t = sq[absdiff(r, s[0])];
-
-            d += (t << 1) + t;
-        }
+        d += (unsigned)absdiff(l[1], s[1]);
         if (d >= best) {
             continue;
         }
-        d += (uint32)sq[absdiff(b, s[2])] << 1;
+        d += (unsigned)absdiff(l[2], s[2]);
         if (d < best) {
             best = d;
             n = i;
@@ -88,17 +139,24 @@ static int nearest(const Quant *q, const byte *c)
     return n;
 }
 
+/* the groups the median cut makes for the merge: 32 lost the
+ * shopkeeper's green faces to the browns around them, and 64 looked no
+ * better and took half as long again on an ST */
+#define CUT 48
+
 /* a box of colours, for the median cut */
 typedef struct Box {
     byte c[256];            /* the colours in it */
     int n;
     uint32 w;               /* their weight */
+    byte lo[3], hi[3];      /* their range, measured when the box is made */
 } Box;
 
-static Box boxes[16];
+static Box boxes[CUT];
 
-static void box_range(const Box *b, const byte *rgb, byte *lo, byte *hi)
+static void box_range(Box *b, const byte *rgb)
 {
+    byte *lo = b->lo, *hi = b->hi;
     int i, k;
 
     lo[0] = lo[1] = lo[2] = 255;
@@ -114,36 +172,6 @@ static void box_range(const Box *b, const byte *rgb, byte *lo, byte *hi)
                 hi[k] = c[k];
             }
         }
-    }
-}
-
-/* the weighted mean of a box's colours */
-static void box_mean(const Box *b, const byte *rgb, const uint32 *weight, byte *out)
-{
-    uint32 s[3] = { 0, 0, 0 }, w = 0;
-    int i, k;
-
-    for (i = 0; i < b->n; i++) {
-        uint32 cw = weight[b->c[i]] >> 1;   /* sums of 256 below 2^32 */
-
-        if (cw == 0) {
-            cw = 1;
-        }
-        for (k = 0; k < 3; k++) {
-            s[k] += STDL_MulU16(cw, rgb[b->c[i] * 3 + k]);
-        }
-        w += cw;
-    }
-    /* a mean of at most 255 from sums below 2^32: divide by w scaled
-     * to 16 bits, and the sum alike */
-    while (w > MAXW) {
-        w >>= 1;
-        s[0] >>= 1;
-        s[1] >>= 1;
-        s[2] >>= 1;
-    }
-    for (k = 0; k < 3; k++) {
-        out[k] = w ? (byte)STDL_DivU16(s[k], w) : 0;
     }
 }
 
@@ -171,13 +199,160 @@ static void box_sort(Box *b, const byte *rgb, int k)
     memcpy(b->c, out, (size_t)b->n);
 }
 
+/* a box's heaviest colour */
+static byte box_heaviest(const Box *b, const uint32 *w)
+{
+    uint32 best = 0;
+    byte c = b->c[0];
+    int i;
+
+    for (i = 0; i < b->n; i++) {
+        if (w[b->c[i]] > best) {
+            best = w[b->c[i]];
+            c = b->c[i];
+        }
+    }
+    return c;
+}
+
+/* the merge's distances: the CIELAB distance squared, over 16, so
+ * that a colour unlike the rest costs more to lose than its weight
+ * alone says (the fire, a face), and its partners */
+static uint16 dsq[CUT][CUT];
+static uint32 nnd[CUT];
+static byte nnj[CUT];
+static const byte *glab[CUT];     /* each group's colour's CIELAB */
+
+static uint16 sqdist(int a, int b)
+{
+    unsigned m = labdist(glab[a], glab[b]);
+
+    return (uint16)(STDL_MulU16(m, m) >> 4);
+}
+
+/* the cost of merging i and j: their distance times the smaller weight */
+static inline uint32 cost(const uint32 *gw, int i, int j)
+{
+    return STDL_MulU16(dsq[i][j], (unsigned)(gw[i] < gw[j] ? gw[i] : gw[j]));
+}
+
+/* group k's cheapest partner among the live ones */
+static void partner(const byte *live, int m, const uint32 *gw, int k)
+{
+    uint32 best = 0xFFFFFFFFu;
+    int a, bj = k;
+
+    for (a = 0; a < m; a++) {
+        int j = live[a];
+
+        if (j != k) {
+            uint32 e = cost(gw, k, j);
+
+            if (e < best) {
+                best = e;
+                bj = j;
+            }
+        }
+    }
+    nnd[k] = best;
+    nnj[k] = (byte)bj;
+}
+
+/* N groups, each the logical colour REP shows and its weight GW (at
+ * most 65535), merged to TO: the cheapest pair first, the group that
+ * is left the heavier's colour and both weights. Each group keeps its
+ * cheapest partner, so that a merge looks again only at the groups it
+ * changed, as REminiscence's does. Returns how many are left, packed
+ * to the front of REP and GW. */
+static int merge(byte *rep, uint32 *gw, int n, int to, const byte *rgb)
+{
+    byte live[CUT];
+    int i, j, a, m = n;
+
+    for (i = 0; i < n; i++) {
+        glab[i] = lab_of(&rgb[rep[i] * 3]);
+    }
+    for (i = 0; i < n; i++) {
+        live[i] = (byte)i;
+        dsq[i][i] = 0;
+        for (j = i + 1; j < n; j++) {
+            dsq[i][j] = dsq[j][i] = sqdist(i, j);
+        }
+    }
+    for (i = 0; i < n; i++) {
+        partner(live, m, gw, i);
+    }
+    while (m > to) {
+        uint32 best = 0xFFFFFFFFu, oldw;
+        int bi = live[0], bj;
+        bool moved;
+
+        for (a = 0; a < m; a++) {
+            if (nnd[live[a]] < best) {
+                best = nnd[live[a]];
+                bi = live[a];
+            }
+        }
+        bj = nnj[bi];
+        /* bj into bi */
+        oldw = gw[bi];
+        moved = gw[bj] > gw[bi];
+        if (moved) {
+            rep[bi] = rep[bj];
+            glab[bi] = glab[bj];
+        }
+        gw[bi] += gw[bj];
+        if (gw[bi] > MAXW) {
+            gw[bi] = MAXW;
+        }
+        for (a = 0; live[a] != bj; a++) {
+        }
+        m--;
+        memmove(&live[a], &live[a + 1], (size_t)(m - a));
+        if (moved) {
+            for (a = 0; a < m; a++) {
+                j = live[a];
+                dsq[bi][j] = dsq[j][bi] = j == bi ? 0 : sqdist(bi, j);
+            }
+        }
+        partner(live, m, gw, bi);
+        /* the others: those that pointed at bj, or at bi where its cost
+         * to them may have changed, look again; the rest see whether bi
+         * is now cheaper */
+        for (a = 0; a < m; a++) {
+            int k = live[a];
+
+            if (k == bi) {
+                continue;
+            }
+            if (nnj[k] == bj || (nnj[k] == bi && (moved || gw[k] > oldw))) {
+                partner(live, m, gw, k);
+            } else if (nnj[k] != bi) {
+                uint32 e = cost(gw, k, bi);
+
+                if (e < nnd[k] || (e == nnd[k] && bi < nnj[k])) {
+                    nnd[k] = e;
+                    nnj[k] = (byte)bi;
+                }
+            }
+        }
+    }
+    for (a = 0; a < m; a++) {
+        rep[a] = rep[live[a]];
+        gw[a] = gw[live[a]];
+    }
+    return m;
+}
+
 void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
 {
-    uint32 w[256];
-    int i, k, nb, pass;
+    uint32 w[256], gw[CUT];
+    byte rep[CUT], slab[16][3];
+    int i, k, nb;
 
     if (sq[2] == 0) {
         make_squares();
+        make_steps();
     }
     for (i = 0; i < 256; i++) {
         w[i] = weight[i] > MAXW ? MAXW : weight[i];
@@ -195,22 +370,24 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
         }
     }
     nb = boxes[0].n ? 1 : 0;
+    if (nb) {
+        box_range(&boxes[0], rgb);
+    }
 
     /* cut the box with the most weight spread widest, at its weighted
-     * median along its widest channel, until there are 15 */
-    while (nb > 0 && nb < 15) {
+     * median along its widest channel, until there are CUT */
+    while (nb > 0 && nb < CUT) {
         uint32 best = 0, half, acc;
         int bi = -1, axis = 0, cut;
-        byte lo[3], hi[3];
         Box *b, *nbx;
 
         for (i = 0; i < nb; i++) {
+            const byte *lo = boxes[i].lo, *hi = boxes[i].hi;
             int ext = 0;
 
             if (boxes[i].n < 2) {
                 continue;
             }
-            box_range(&boxes[i], rgb, lo, hi);
             for (k = 0; k < 3; k++) {
                 if (hi[k] - lo[k] > ext) {
                     ext = hi[k] - lo[k];
@@ -238,10 +415,9 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
             break;
         }
         b = &boxes[bi];
-        box_range(b, rgb, lo, hi);
         axis = 0;
         for (k = 1; k < 3; k++) {
-            if (hi[k] - lo[k] > hi[axis] - lo[axis]) {
+            if (b->hi[k] - b->lo[k] > b->hi[axis] - b->lo[axis]) {
                 axis = k;
             }
         }
@@ -255,6 +431,12 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
             }
         }
         cut++;                      /* colours [0, cut) stay */
+        if (cut >= b->n) {
+            /* the last colour outweighs the rest: it goes alone, as a
+             * box with nothing in it would come out of the merge as a
+             * slot */
+            cut = b->n - 1;
+        }
         nbx = &boxes[nb++];
         nbx->n = 0;
         nbx->w = 0;
@@ -264,44 +446,35 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
         }
         b->n = cut;
         b->w -= nbx->w;
+        box_range(b, rgb);
+        box_range(nbx, rgb);
     }
 
-    q->slot[0] = rgb[0];
-    q->slot[1] = rgb[1];
-    q->slot[2] = rgb[2];
+    /* each box its heaviest colour, merged to 15 */
+    for (i = 0; i < nb; i++) {
+        rep[i] = box_heaviest(&boxes[i], w);
+        gw[i] = boxes[i].w > MAXW ? MAXW : boxes[i].w;
+    }
+    nb = merge(rep, gw, nb, 15, rgb);
+
+    q->rep[0] = 0;
     q->used = 1 + nb;
     for (i = 0; i < nb; i++) {
-        box_mean(&boxes[i], rgb, w, &q->slot[(i + 1) * 3]);
+        q->rep[i + 1] = rep[i];
     }
-
-    /* two rounds of k-means: each colour to its nearest slot, each slot
-     * to the mean of its colours */
-    for (pass = 0; pass < 2; pass++) {
-        for (i = 0; i < q->used; i++) {
-            boxes[i].n = 0;
-            boxes[i].w = 0;
-        }
-        for (i = 1; i < 256; i++) {
-            if (w[i] != 0) {
-                int s = nearest(q, &rgb[i * 3]);
-
-                boxes[s].c[boxes[s].n++] = (byte)i;
-                boxes[s].w += w[i];
-            }
-        }
-        for (i = 1; i < q->used; i++) {
-            if (boxes[i].n != 0) {
-                box_mean(&boxes[i], rgb, w, &q->slot[i * 3]);
-            }
-        }
+    for (i = 0; i < q->used; i++) {
+        memcpy(&q->slot[i * 3], &rgb[q->rep[i] * 3], 3);
+        round_slot(&q->slot[i * 3]);
+        memcpy(slab[i], lab_of(&q->slot[i * 3]), 3);
     }
 
     q->map[0] = 0;
     for (i = 1; i < 256; i++) {
-        q->map[i] = (byte)nearest(q, &rgb[i * 3]);
+        q->map[i] = (byte)nearest(q, (const byte (*)[3])slab, &rgb[i * 3]);
     }
     for (i = q->used; i < 16; i++) {
         q->slot[i * 3] = q->slot[i * 3 + 1] = q->slot[i * 3 + 2] = 0;
+        q->rep[i] = 0;
     }
 }
 
@@ -332,53 +505,21 @@ static uint32 far_weight(const Quant *q, const byte *rgb, const byte *slot, uint
     return bad;
 }
 
-/* each slot to the weighted mean of its colours as they are now, the
- * map kept; unless FORCE, refused (and nothing changed) where a 32nd
- * more of the weight would then be far from its slot than was at the
- * choice (a picture of many colours has some far from any of 16), or
- * nothing is weighed (a choice made on a blank picture) */
+/* each slot to the colour it is, as that is now, the map kept; unless
+ * FORCE, refused (and nothing changed) where a 32nd more of the weight
+ * would then be far from its slot than was at the choice (a picture of
+ * many colours has some far from any of 16), or nothing is weighed (a
+ * choice made on a blank picture) */
 static bool follow(Quant *q, const byte *rgb, bool force)
 {
-    int i, k;
-    uint32 s[16][3], sw[16], all = 0, bad = 0;
+    uint32 all = 0, bad = 0;
     byte slot[48];
+    int i;
 
-    memset(s, 0, sizeof(s));
-    memset(sw, 0, sizeof(sw));
-    for (i = 1; i < 256; i++) {
-        uint32 cw = q->weight[i] >> 1;
-        int t = q->map[i];
-
-        if (q->weight[i] == 0) {
-            continue;
-        }
-        if (cw == 0) {
-            cw = 1;
-        }
-        for (k = 0; k < 3; k++) {
-            s[t][k] += STDL_MulU16(cw, rgb[i * 3 + k]);
-        }
-        sw[t] += cw;
-    }
     memcpy(slot, q->slot, sizeof(slot));
-    slot[0] = rgb[0];
-    slot[1] = rgb[1];
-    slot[2] = rgb[2];
-    for (i = 1; i < q->used; i++) {
-        uint32 w = sw[i];
-
-        if (w == 0) {
-            continue;
-        }
-        while (w > MAXW) {
-            w >>= 1;
-            s[i][0] >>= 1;
-            s[i][1] >>= 1;
-            s[i][2] >>= 1;
-        }
-        for (k = 0; k < 3; k++) {
-            slot[i * 3 + k] = (byte)STDL_DivU16(s[i][k], w);
-        }
+    for (i = 0; i < q->used; i++) {
+        memcpy(&slot[i * 3], &rgb[q->rep[i] * 3], 3);
+        round_slot(&slot[i * 3]);
     }
     if (!force) {
         bad = far_weight(q, rgb, slot, &all);
@@ -457,7 +598,7 @@ static bool dark(const Quant *q, const byte *rgb)
 static void keep_order(Quant *q, const byte *old, int old_used)
 {
     uint32 d[16][16];
-    byte place[16], slot[48];
+    byte place[16], slot[48], rep[16];
     bool placed[16], taken[16];
     int i, j, k, n = q->used, places = n > old_used ? n : old_used, top = 1;
 
@@ -494,15 +635,18 @@ static void keep_order(Quant *q, const byte *old, int old_used)
         }
     }
     memcpy(slot, q->slot, sizeof(slot));
+    memcpy(rep, q->rep, sizeof(rep));
     for (j = 1; j < 16; j++) {
         q->slot[j * 3] = slot[0];
         q->slot[j * 3 + 1] = slot[1];
         q->slot[j * 3 + 2] = slot[2];
+        q->rep[j] = rep[0];
     }
     for (i = 1; i < n; i++) {
         q->slot[place[i] * 3] = slot[i * 3];
         q->slot[place[i] * 3 + 1] = slot[i * 3 + 1];
         q->slot[place[i] * 3 + 2] = slot[i * 3 + 2];
+        q->rep[place[i]] = rep[i];
     }
     for (i = 0; i < 256; i++) {
         q->map[i] = place[q->map[i]];

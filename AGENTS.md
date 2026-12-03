@@ -159,6 +159,18 @@ compare with ScummVM's.
 - A sticky quantiser, after `extern/stdl/docs/porting.md`: 256 logical
   colours to 16 slots, weighted by what is drawn, new colours matched to
   the slot nearest the old, fades detected and done on the registers.
+- **The 16 chosen as REminiscence's ST port chooses its own**
+  ([neilrackett/atarist-reminiscence](https://github.com/neilrackett/atarist-reminiscence),
+  `src/st_palette.cpp`), changed from a median cut and k-means: the
+  colours compared in CIELAB (`lab.h`, written by `tools/lab.py`),
+  merged closest pair first with the squared distance times the smaller
+  weight, each slot its group's heaviest colour rather than an average,
+  rounded to the STE's steps. A weighted median cut to 48 groups first
+  keeps it quick on a 68000. On the host's pictures of the first rooms
+  the mean delta E went from 9.0 to 7.2 and the worst twentieth's from
+  32 to 22; in Hatari a new room's choice takes about a tenth longer.
+  Simon's room is still the weakest: the sky in its doorway, the fire
+  and his robe.
 - **A palette split**: the room (window 4, with the sprites and the
   speech text) and the interface below it (bank 14's icons and arrows,
   the window text) get 16 colours each, all 16 registers set at the

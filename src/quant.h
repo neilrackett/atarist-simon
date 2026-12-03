@@ -8,10 +8,12 @@
  *
  * The game sets 256 logical colours; an ST shows 16. quant_choose picks
  * the 16 for what is on the screen, weighted by how many pixels show
- * each colour, and maps every logical colour onto one of them. While
- * the game only fades those colours (AGOS darkens by taking the same
- * amount off every channel, and brightens by putting it back),
- * quant_follow keeps the map and moves the 16 with them, so nothing on
+ * each colour, and maps every logical colour onto one of them. Each of
+ * the 16 is one of the logical colours, the heaviest of those it
+ * stands for, rounded to the STE's 16 steps a channel. While the game
+ * only fades those colours (AGOS darkens by taking the same amount off
+ * every channel, and brightens by putting it back), quant_follow keeps
+ * the map and moves the 16 with the colours they are, so nothing on
  * the screen has to be converted again: only the registers change.
  *
  * No STDL here: the host tests it as it is.
@@ -24,7 +26,10 @@
 
 typedef struct Quant {
     byte map[256];          /* logical colour -> slot 0-15 */
-    byte slot[16 * 3];      /* the slots' colours, 8 bits a channel */
+    byte slot[16 * 3];      /* the slots' colours, 8 bits a channel,
+                             * each a multiple of 17: the STE's steps,
+                             * which STDL's registers take exactly */
+    byte rep[16];           /* the logical colour each slot is */
     byte ref[256 * 3];      /* the logical colours the map was made for */
     uint32 weight[256];     /* the weights it was made with */
     int used;               /* slots in use: 0 until the first choice */
