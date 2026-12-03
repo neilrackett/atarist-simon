@@ -199,7 +199,13 @@ compare with ScummVM's.
   asks for subtitles. AGOS's T and V do nothing on the English CD, so
   `speech` and `subtitles` in `STREGONE.CFG` stand in for them.
 - **A plain ST** has no DMA sound: no effects, the speech timed and its
-  text shown. So is a DMA machine without `SPEECH0.DAT`
+  text shown where there is any. **There is little**: the English CD's
+  scripts print 3,103 lines with their speech (opcode 162,
+  `os1_screenTextMsg`), and 3,095 of them have no string, the other 8
+  a blank (found by Alt+U's dump of every subroutine). Only Simon's
+  replies in conversations (opcode 179) and a few descriptions have
+  text. Where the speech is not heard, the other characters cannot be
+  followed: undecided (Outstanding, 4). So is a DMA machine without `SPEECH0.DAT`
   (`convert.py --no-speech`): `sys_has_speech`.
 
 ### Timing and memory
@@ -241,12 +247,21 @@ In order; each step ends running.
    each new choice of an ST's colours stops it for about 1.3s; the
    sprites' column loop (`drawVertImageCompressed`) and the conversion
    take most of a frame (`tests/profile.txt`).
-3. **The interface**: mouse, verbs, hit areas, inventory, speech text,
-   pathfinding and walking; playable through the first rooms.
+3. **The interface**: done as far as the first rooms, on the host
+   (`tests/host/rooms.txt`, `make hostrooms`): Simon picks up the
+   magnet, goes outside, takes the map to the village, opens the shop
+   and goes in, talks to the shopkeeper and picks a reply. Hatari's
+   scripts cannot move the mouse, so on an Atari it is the checklist's.
 4. **Sound**: done. Music on every machine; effects and speech on an
    STE, a TT and a Falcon, recorded in Hatari (`tests/sound.txt`) and
    found in the recording, in the host's order and at its intervals.
    Nobody has listened to the YM2149's arrangement of the music yet.
+   Still to decide: the speech on a plain ST, where the CD's text does
+   not stand in for it (above). It could be played on the YM2149 from
+   a timer (a new STDL call, the music held while a line plays, its
+   cost on an 8MHz ST to be measured), or its text taken from the DOS
+   floppy version's files where the player has them, or a plain ST left
+   without the other characters' lines.
 5. **Saving and loading**: done. AGOS's own: the postcard's screen and
    Alt or Ctrl with a digit, to `SIMON1.001`.. beside the program,
    checked in Hatari on an ST, a TT and a Falcon (`tests/save.txt`).

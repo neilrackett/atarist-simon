@@ -111,6 +111,7 @@ a picture. It reads the game's files from `dist/DATA` (`make data`).
 ```
 make host                                  # build/host/stregone
 make hosttest                              # 125 seconds, seed 1, the trace in tmp/host/trace.txt
+make hostrooms                             # the first rooms played, pictures in tmp/host/rooms
 build/host/stregone -n 30000 -d 250        # a picture every quarter second, in tmp/host
 build/host/stregone -q -n 30000 -d 250     # the same in an ST's 16 colours
 ```
@@ -119,6 +120,14 @@ Time there is virtual: it moves only when the engine waits, so a run
 is the same every time, and as fast as the host can go. The pictures
 are PPM files of what the presenter would show, named by the
 millisecond.
+
+Hatari's scripts cannot move the mouse, so the interface is checked
+here. `tests/host/rooms.txt` (`make hostrooms`) plays the first rooms
+with the mouse: Simon picks up the magnet, goes outside, takes the map
+to the village, goes into the shop and talks to the shopkeeper, with a
+picture at each step. To find what can be clicked in a room, hover over
+a grid of points with `move` and `dump`, and compare the sentence line
+(rows 131 to 140) of the pictures.
 
 | Option | What it does |
 | --- | --- |

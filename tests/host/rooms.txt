@@ -1,0 +1,44 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# rooms: the first rooms played on the host (make hostrooms), a picture
+# at each step in tmp/host/rooms. Esc skips the intro; Simon picks up
+# the magnet on the fridge, goes Outside, uses the map (second in the
+# inventory, after the magnet) to go to the village, opens the shop's
+# door and goes in, talks to the shopkeeper, and picks his first reply.
+# A line is "MS verb args" (sys_host.c), MS the virtual milliseconds.
+3000 key 27
+6000 key 27
+9000 key 27
+12000 key 27
+15000 key 27
+20000 key 27
+25000 key 27
+30000 key 27
+# Pick up, the magnet
+40000 click 75 170
+41000 click 29 101
+55000 dump r1-magnet
+# Walk to, Outside
+56000 click 190 65
+68000 dump r2-outside
+# Use, the map
+70000 click 160 170
+71000 click 220 158
+76000 dump r3-map
+# the village
+78000 click 35 97
+100000 dump r4-village
+# Open, the door; Walk to, the door
+101000 click 120 152
+102000 click 149 85
+110000 click 149 85
+122000 dump r5-shop
+# Talk to, the shopkeeper
+123000 click 20 188
+124000 click 150 65
+138000 dump r6-talk
+170000 dump r7-choices
+# 1: Hard information. Got any?
+171000 click 60 141
+174000 dump r8-reply

@@ -15,6 +15,8 @@
 #                               (build/host/stregone, tests/host), with ASan
 #   make hosttest               host: that build run through the game's first
 #                               125 seconds, seed 1, its trace in tmp/host
+#   make hostrooms              host: the first rooms played by
+#                               tests/host/rooms.txt, pictures in tmp/host/rooms
 #   make libcallcheck           libgcc arithmetic in the program's objects
 #   make clean
 #
@@ -59,7 +61,7 @@ PROG    = dist/STREGONE.TOS
 ELF     = $(BUILD)/STREGONE.ELF
 
 .DEFAULT_GOAL := all
-.PHONY: all data play test host hosttest libcallcheck clean FORCE
+.PHONY: all data play test host hosttest hostrooms libcallcheck clean FORCE
 
 all: $(PROG) libcallcheck
 
@@ -139,6 +141,11 @@ hosttest: $(HOSTPROG)
 	@mkdir -p tmp/host
 	$(HOSTPROG) -t -s 1 -n 125000 -o tmp/host > tmp/host/trace.txt
 	@echo "hosttest: $$(wc -l < tmp/host/trace.txt) lines in tmp/host/trace.txt"
+
+hostrooms: $(HOSTPROG)
+	@mkdir -p tmp/host/rooms
+	$(HOSTPROG) -s 1 -n 175000 -e tests/host/rooms.txt -o tmp/host/rooms
+	@echo "hostrooms: $$(ls tmp/host/rooms | wc -l) pictures in tmp/host/rooms"
 
 # STDL's checker reads an allowlist with no entries as a fault, so until
 # libcalls.allow has one, no call at all is allowed. state.o is only

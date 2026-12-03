@@ -16,7 +16,11 @@ game's own data, from the DOS CD version, on any ST with 4MB of RAM:
   a Falcon, from one program
 - with its music on the YM2149 of every machine
 - with its speech and sound effects on the DMA sound of an STE, a TT or a
-  Falcon, and subtitles on a plain ST
+  Falcon
+
+A plain ST plays the music, but has no DMA sound for the speech, and the
+CD has text only for Simon's own replies: the other characters' lines
+cannot yet be followed there.
 
 ScummVM already plays it on a TT or a Falcon, but needs 16MB or more to
 do so. STregone is built for the machines the game could have come out on.
@@ -79,7 +83,8 @@ setting.
 - 16 colours on an ST or an STE (16 more for the interface); 256 on a TT
   or a Falcon
 - Music on the YM2149 of every machine; speech and sound effects on an
-  STE, a TT or a Falcon
+  STE, a TT or a Falcon, which for now are needed to follow what the
+  other characters say
 
 ## Build
 

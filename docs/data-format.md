@@ -67,4 +67,5 @@ The 3,596 lines of speech: an index, and the clips in files of at most
 `convert.py --no-speech` writes `SPEECH.IDX` alone, the same file, and
 no `SPEECHn.DAT`. The engine times each line by its length where the
 speech is not heard (a plain ST, or speech turned off), as the game's
-scripts wait for their speech to end.
+scripts wait for their speech to end. The CD has text for few of its
+lines (Simon's replies), so there the other characters' are lost.

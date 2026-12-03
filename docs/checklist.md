@@ -25,8 +25,9 @@ machine, with its TOS and its hard disk driver.
 - [ ] The music plays from the start of the intro. Nobody has listened
       to the YM2149's arrangement yet: note any track that sounds wrong
 - [ ] On an STE, a TT or a Falcon, the speech is heard, and the mouths
-      move with it; the effects play. On an ST, each line's text is shown
-      for as long as it would be spoken
+      move with it; the effects play. On an ST, each line takes as long
+      as it would be spoken, and Simon's replies are shown as text (the
+      CD has none for the other characters' lines)
 - [ ] Esc skips the intro to Simon's room
 
 ## Playing
@@ -46,8 +47,9 @@ machine, with its TOS and its hard disk driver.
       its volume
 - [ ] S turns the effects off and on
 - [ ] F1, F2 and F3 change how long the text stays
-- [ ] `speech = 0` in `STREGONE.CFG`: the lines' text shown, not heard;
-      `subtitles = 1`: both
+- [ ] `speech = 0` in `STREGONE.CFG`: the speech not heard, Simon's
+      replies shown as text; `subtitles = 1`: his replies' text shown
+      while they are heard
 
 ## Saving and loading
 

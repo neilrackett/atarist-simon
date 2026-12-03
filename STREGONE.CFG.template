@@ -12,10 +12,12 @@ music_volume = 192
 sfx_volume = 192
 
 # 1: the speech heard, on an STE, a TT or a Falcon with the speech
-# converted; 0: not heard, and each line's text shown instead, as on an ST
+# converted; 0: not heard, as on an ST, and each line's text shown
+# instead where the CD has any: only Simon's replies have it
 speech = 1
 
-# 1: each line's text shown while it is heard as well
+# 1: the text shown while the line is heard as well, where the CD has
+# any (Simon's replies)
 subtitles = 0
 
 # 1: a line to STREGONE.LOG every 10 seconds of what the frames cost,
