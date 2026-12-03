@@ -90,6 +90,20 @@ static void draw_colours(STDL_Surface *s, int deep)
     }
 }
 
+/* the largest free blocks: ST-RAM, and alt-RAM (a TT's TT-RAM) where
+ * there is any; Mxalloc is TOS 1.04's, and older has only ST-RAM */
+static void report_memory(void)
+{
+    long st = (long)Mxalloc(-1L, 0);
+    long alt = (long)Mxalloc(-1L, 1);
+
+    if (st < 0) {
+        st = (long)Malloc(-1L);
+    }
+    fprintf(stderr, "STREGONE: largest free block %ldK ST-RAM, %ldK alt-RAM\n",
+            st >> 10, alt > 0 ? alt >> 10 : 0L);
+}
+
 /* the GME's index: little-endian offsets, the first of which is the
  * index's own size */
 static void check_data(void)
@@ -138,12 +152,12 @@ int main(int argc, char *argv[])
     deep = s->format->BitsPerPixel == 8;
     m = STDL_GetMachineInfo();
     fprintf(stderr, "STREGONE %s\n", STREGONE_VERSION);
-    fprintf(stderr, "STREGONE: _MCH %08lx, CPU %u, %s%s, largest block %ldK\n",
+    fprintf(stderr, "STREGONE: _MCH %08lx, CPU %u, %s%s\n",
             (unsigned long)m->mch_cookie, (unsigned)m->cpu,
             m->is_falcon ? "Falcon" : m->is_tt ? "TT"
             : m->is_megaste ? "Mega STE" : m->is_ste ? "STE" : "ST",
-            m->has_dma_sound ? ", DMA sound" : "",
-            (long)Malloc(-1L) >> 10);
+            m->has_dma_sound ? ", DMA sound" : "");
+    report_memory();
     check_data();
 
     /* said before the pages are drawn, which cover what TOS prints */

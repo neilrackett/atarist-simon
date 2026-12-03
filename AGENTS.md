@@ -30,7 +30,11 @@ things are.
   [scummvm/scummvm](https://github.com/scummvm/scummvm), `engines/agos`.
 - **One binary for every machine**, built for the 68000 and linked with
   libcmini. Branch on the screen STDL gives (`format->BitsPerPixel`),
-  never on the machine. 4MB is the least it needs, on every machine.
+  never on the machine. 4MB is the least it needs, on every machine;
+  a TT is tested with 2MB of ST-RAM and 4MB of TT-RAM, Neil's own. The
+  program is flagged to load and allocate in alt-RAM (the toolchain's
+  default, flags 7), so anything the Shifter or the DMA reads comes
+  from `Mxalloc(n, 0)`, as STDL's own pages and rings do.
 - **STDL runs the machine** (`extern/stdl`, a submodule on a release tag):
   the screen, the pages, the keyboard and mouse, music, samples. Read its
   skill before writing anything that touches the machine. Change STDL
@@ -74,8 +78,8 @@ runs on the host, not in the container.
 ## Test
 
 `tools/test_hatari.sh NAME [MACHINE...]` runs `tests/NAME.txt` headless
-on each machine (st, tt and falcon by default, each with 4MB and
-EmuTOS), and passes when the console printed every `expect` line;
+on each machine (st, tt and falcon by default, with EmuTOS: 4MB on an
+ST and a Falcon, 2MB of ST-RAM and 4MB of TT-RAM on a TT), and passes when the console printed every `expect` line;
 `tmp/runs/NAME-MACHINE` has the console's log and the screenshots. `make
 test` builds and runs `smoke`; `make play` plays the build in a window
 (`MACHINE=st`, `ste`, `megaste`, `tt` or `falcon`). See
@@ -163,8 +167,9 @@ ScummVM's detection does, then by size and SHA-256.
   its high-water mark is measured: smaller, `allocBlock` can loop for
   ever), 50K of tables, the shadow screen, the background, two pages,
   64K of decode scratch, and on a DMA machine 144K for sound. Measured
-  free once running in Hatari with 4MB: ST 3806K, TT 3405K, Falcon
-  3345K (EmuTOS, December 2026).
+  free once running in Hatari: ST 3806K, Falcon 3345K, with 4MB; a TT
+  with 2MB and 4MB of TT-RAM 1454K of ST-RAM and 3943K of TT-RAM
+  (EmuTOS, December 2026).
 
 ## Outstanding
 

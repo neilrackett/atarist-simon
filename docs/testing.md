@@ -1,8 +1,10 @@
 # Testing STregone
 
 STregone is tested in [Hatari](https://www.hatari-emu.org), headless, by
-scripts in `tests/`, on the machines it is for, each with 4MB: the least
-it needs.
+scripts in `tests/`, on the machines it is for: an ST and a Falcon with
+4MB, the least it needs, and a TT with 2MB of ST-RAM and 4MB of TT-RAM,
+as real ones are often fitted. On a TT the program and its heap go in
+TT-RAM, and ST-RAM keeps the screen and the sound.
 
 ## TOS images
 

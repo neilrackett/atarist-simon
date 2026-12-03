@@ -5,7 +5,8 @@
 # test_hatari.sh NAME [MACHINE...]
 #
 # Runs tests/NAME.txt headless in Hatari on each MACHINE (default: st tt
-# falcon, each with 4MB and EmuTOS, as hatari.sh sets them up), through
+# falcon, with EmuTOS: 4MB on an ST and a Falcon, 2MB of ST-RAM and 4MB
+# of TT-RAM on a TT, as hatari.sh sets them up), through
 # STDL's driver, extern/stdl/tests/hatari/run.sh, with dist as the drive
 # and STREGONE.TOS started.
 #
@@ -40,7 +41,11 @@ for m in $MACHINES; do
     rm -rf "$R"
     mkdir -p "$R"
     : > "$R/hatari.cfg"
-    case $m in tt|falcon) late="--memsize 4" ;; *) late="--memsize 4 --cpu-exact on" ;; esac
+    case $m in
+      tt)     late="--memsize 2 --ttram 4 --addr24 off" ;;
+      falcon) late="--memsize 4" ;;
+      *)      late="--memsize 4 --cpu-exact on" ;;
+    esac
     SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy HATARI=$HATARI TOS=$TOS \
       MACHINE=$m MONITOR=$MONITOR FF=${FF:-on} EXTRA="--configfile $R/hatari.cfg" \
       LATE="$late" "$RUN" "$NAME-$m" "$REPO/dist/STREGONE.TOS" 3 "$CMDS" \

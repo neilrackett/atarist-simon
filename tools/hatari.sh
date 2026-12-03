@@ -4,8 +4,10 @@
 # hatari.sh: sourced by play_hatari.sh and test_hatari.sh.
 #
 # Sets REPO (the project's folder), HATARI, TOS, MACHINE, MONITOR and
-# MACHINE_FLAGS, Hatari's options for the machine STregone is to run on:
-# 4MB of RAM on every machine, as the least it needs, and EmuTOS.
+# MACHINE_FLAGS, Hatari's options for the machine STregone is to run on,
+# with EmuTOS: 4MB of ST-RAM on an ST and a Falcon, as the least it
+# needs, and on a TT 2MB of ST-RAM and 4MB of TT-RAM, as a real one has.
+# TT-RAM needs 32-bit addressing, and Hatari stops to ask without it.
 #
 # Environment:
 #   MACHINE  st, ste (the default), megaste, tt or falcon
@@ -20,7 +22,7 @@ HATARI=${HATARI:-$(command -v hatari || echo /Applications/Hatari.app/Contents/M
 MACHINE=${MACHINE:-ste}
 case $MACHINE in
   tt)     TOS=${TOS:-$REPO/tmp/tos/etos512uk.img}; MONITOR=${MONITOR:-vga}
-          MACHINE_FLAGS=(--machine tt --mmu off --memsize 4) ;;
+          MACHINE_FLAGS=(--machine tt --mmu off --memsize 2 --ttram 4 --addr24 off) ;;
   falcon) TOS=${TOS:-$REPO/tmp/tos/etos512uk.img}; MONITOR=${MONITOR:-vga}
           MACHINE_FLAGS=(--machine falcon --mmu off --fpu none --memsize 4) ;;
   st|ste|megaste)

@@ -59,7 +59,7 @@ Simon the Sorcerer is played with the mouse. The keys, when it plays:
 ## System requirements
 
 - Any Atari ST, STE, Mega STE, TT or Falcon with 4MB of RAM, on a colour
-  monitor
+  monitor; a TT with 2MB of ST-RAM and 4MB of TT-RAM will do
 - TOS 1.04 or later, or EmuTOS
 - A hard disk with about 10MB free, or 110MB with speech
 - 16 colours on an ST or an STE (16 more for the interface); 256 on a TT

@@ -6,7 +6,7 @@
 #
 # Plays the build (build.sh) in a Hatari window, with dist as its drive
 # and STREGONE.TOS started. The machine is hatari.sh's: MACHINE=st, ste
-# (the default), megaste, tt or falcon, with 4MB.
+# (the default), megaste, tt or falcon, with hatari.sh's memory.
 set -eu
 . "$(dirname "$0")/hatari.sh"
 [ -f "$REPO/dist/STREGONE.TOS" ] || { echo "No build: run build.sh first." >&2; exit 1; }
