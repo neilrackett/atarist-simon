@@ -91,18 +91,27 @@ bool sys_poll_event(SysEvent *e);
 /* sound: music on the YM2149 everywhere, effects where the machine has
  * DMA sound (sys_has_samples). Speech is played everywhere: LENGTH
  * samples at 12,517Hz from OFFSET in SPEECHn.DAT (n FILE), heard where
- * the machine has DMA sound and HEARD says so, and otherwise timed by
- * its length, as the game's scripts wait for it to end */
+ * the machine has DMA sound and the speech's files (sys_has_speech) and
+ * HEARD says so, and otherwise timed by its length, as the game's
+ * scripts wait for it to end */
 bool sys_has_samples(void);
+bool sys_has_speech(void);
 void sys_music_play(uint track, bool loop);
 void sys_music_stop(void);
 void sys_music_pause(bool pause);
+/* 0-256, AGOS's: it holds from one track to the next */
+void sys_music_volume(uint volume);
 void sys_effect_play(uint id);
 void sys_effect_stop(void);
 bool sys_effect_active(void);
 void sys_speech_play(uint file, uint32 offset, uint32 length, bool heard);
 void sys_speech_stop(void);
 bool sys_speech_active(void);
+/* AGOS's _mixer->pauseAll: the speech and the effect held */
+void sys_sound_pause(bool pause);
+/* before a read that blocks the engine: the sound's own reading done
+ * first, so that the sound plays on through it (stream_read) */
+void sys_sound_fill(void);
 
 /* the frame's bookkeeping, for the logs: a counter of presents, and the
  * engine's of timerProc's runs (event.c), the VGA's 20 a second */

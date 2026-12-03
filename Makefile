@@ -50,7 +50,8 @@ CFLAGS  = -O2 -fomit-frame-pointer -std=gnu99 -m68000 -Wall -Wextra \
 LINK    = -nostdlib -L$(CMINI)/lib -Wl,--traditional-format \
           $(CMINI)/lib/crt0.o
 
-# every engine file; sys_atari.c is the machine, main.c the start
+# every engine file; sys_atari.c and sys_sound.c are the machine, main.c
+# the start
 SRCS    = $(wildcard src/*.c)
 OBJS    = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
 
@@ -120,7 +121,7 @@ HOSTCC     ?= cc
 HOSTCFLAGS  = -std=gnu99 -g -O1 -Wall -Wextra -Wno-unused-parameter \
               -fsanitize=address,undefined -fno-omit-frame-pointer \
               -Isrc -Itests/host -I$(STDL)/include -I$(GEN)
-HOSTSRCS    = $(filter-out src/main.c src/sys_atari.c,$(SRCS)) \
+HOSTSRCS    = $(filter-out src/main.c src/sys_atari.c src/sys_sound.c,$(SRCS)) \
               $(wildcard tests/host/*.c)
 HOSTOBJS    = $(patsubst %.c,$(BUILD)/host/%.o,$(HOSTSRCS))
 HOSTPROG    = $(BUILD)/host/stregone

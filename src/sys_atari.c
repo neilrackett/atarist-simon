@@ -40,6 +40,7 @@
 #include "config.h"
 #include "sys.h"
 #include "quant.h"
+#include "sys_sound.h"
 
 uint32 sys_frames;
 
@@ -209,12 +210,14 @@ bool sys_init(void)
     mouse_x = 160;
     mouse_y = 100;
     sys_log("STREGONE: %d planes, %d pages", deep ? 8 : 4, pages);
+    sys_sound_init();
     return true;
 }
 
 void sys_quit(void)
 {
     if (screen != NULL) {
+        sys_sound_quit();
         screen = NULL;
         STDL_Quit();
     }
@@ -273,6 +276,7 @@ void sys_delay(uint32 ms)
 
         STDL_PumpEvents();
         track_mouse();
+        sys_sound_service();
         left = (int32)(end - STDL_GetTicks());
         if (left <= 0) {
             break;
@@ -785,6 +789,7 @@ static void __attribute__((noinline)) profile_log(uint32 now)
             (unsigned long)prof_remaps,
             (unsigned long)(remap / 100), (unsigned long)(remap % 100),
             (unsigned long)idle);
+    sys_sound_profile();
     prof_start = now;
     prof_frames = prof_work = prof_most = prof_groups = 0;
     prof_remaps = prof_remap_work = prof_idle = prof_marked = 0;
@@ -1011,67 +1016,4 @@ bool sys_poll_event(SysEvent *e)
         return true;
     }
     return false;
-}
-
-/* --- sound: Phase 4 ----------------------------------------------------- */
-
-bool sys_has_samples(void)
-{
-    return false;
-}
-
-void sys_music_play(uint track, bool loop)
-{
-}
-
-void sys_music_stop(void)
-{
-}
-
-void sys_music_pause(bool pause)
-{
-}
-
-void sys_effect_play(uint id)
-{
-}
-
-void sys_effect_stop(void)
-{
-}
-
-bool sys_effect_active(void)
-{
-    return false;
-}
-
-/* speech, until DMA sound plays it: timed by its length, as the game's
- * scripts wait for it to end */
-static bool speech_on;
-static uint32 speech_end;
-
-void sys_speech_play(uint file, uint32 offset, uint32 length, bool heard)
-{
-    uint32 n = length >> 4;
-
-    /* ms = length * 1000 / 12517, as length / 16 * 5235 / 4096, in 16
-     * bits: a clip is at most 42 seconds, 33K sixteens */
-    if (n > 0xFFFF) {
-        n = 0xFFFF;
-    }
-    speech_end = sys_millis() + (STDL_MulU16((uint16)n, 5235) >> 12);
-    speech_on = true;
-}
-
-void sys_speech_stop(void)
-{
-    speech_on = false;
-}
-
-bool sys_speech_active(void)
-{
-    if (speech_on && (int32)(sys_millis() - speech_end) >= 0) {
-        speech_on = false;
-    }
-    return speech_on;
 }

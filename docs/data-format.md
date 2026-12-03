@@ -15,6 +15,22 @@ time all the same.
 | `TBLLIST` | which TABLES file each script is in |
 | `STRIPPED.TXT` | which TEXT file each string is in |
 
+## Music
+
+`MUS00.STM` to `MUS34.STM`: the 35 music tracks, about 715K in all,
+from the GMF tracks in `SIMON.GME` (`tools/gmf.py`). Each is a YM2149
+register stream in STDL's STM format (STDL's `docs/format.md`), fifty
+frames a second, which loops from its first frame.
+
+A GMF track is a 7-byte header (`GMF`, a version, a tempo of 2 to 8, a
+loop byte) and one track of MIDI events with no end-of-track event: its
+length comes from a list in the original program, as ScummVM has it.
+The tracks were written for a Roland MT-32, so their instruments go
+through ScummVM's MT-32 to General MIDI map before STDL's converter
+arranges them for the YM2149's three voices. `tools/gmf.py SIMON.GME
+DIR` writes each track as a MIDI file and an STM, to listen to on the
+computer.
+
 ## Sound
 
 `EFFECTS.VOC` and `SIMON.VOC` hold clips of unsigned 8-bit samples at

@@ -166,10 +166,12 @@ void windowDrawChar(WindowBlock *window, uint x, uint y, byte chr)
     color = window->textColor;
 
     do {
-        int8 b = *src++;
+        /* AGOS's int8, its sign the top bit: a shift of a negative
+         * value is undefined in C */
+        byte b = *src++;
         i = 0;
         do {
-            if (b < 0) {
+            if (b & 0x80) {
                 dst[i] = color;
             }
 

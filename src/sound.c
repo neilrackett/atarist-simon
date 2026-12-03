@@ -70,7 +70,7 @@ void snd_playVoice(uint sound)
     }
     /* speech off: ScummVM's mixer plays it at no volume; here it is
      * timed */
-    sys_speech_play(file, offset, length, sys_has_samples() && _speechHeard);
+    sys_speech_play(file, offset, length, sys_has_speech() && _speechHeard);
 }
 
 void snd_playEffects(uint sound)
@@ -146,8 +146,10 @@ void snd_musicPause(bool b)
     sys_music_pause(musicPaused || _musicMuted);
 }
 
+/* MidiPlayer::syncSoundSettings, the music's volume (0-256) with it */
 void snd_syncSoundSettings(void)
 {
+    sys_music_volume(_musicVolume);
     sys_music_pause(musicPaused || _musicMuted);
     snd_effectsMute(_effectsMuted);
 }

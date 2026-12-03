@@ -109,9 +109,15 @@ ScummVM's detection does, then by size and SHA-256.
   `SPEECH0.DAT`.. of at most 15MB each, signed at 12,517Hz, about 98MB
   in all. `--no-speech` writes the index alone, which still times the
   speech.
-- To convert (still to come): music, GMF to STDL's STM YM streams through
-  `extern/stdl/tools/stdlconv` with an MT-32 to General MIDI program map
-  first (`MUS00.STM`-`MUS34.STM`).
+- Converted (`tools/gmf.py`): the 35 GMF tracks to STDL's YM2149
+  streams, `MUS00.STM`-`MUS34.STM` (715K in all, 46K at most). Read as
+  AGOS's `MidiParser_GMF` reads them (each its size from
+  `SIMON1_GMF_SIZE`, the DOS tempos, pitch bends with no data), as a
+  General MIDI file: ScummVM's MT-32 to GM program map, and an MT-32's
+  own instruments on channels 2-9 at each track's start, as AGOS sets
+  them. stdlconv's renderer (`midi_to_frames`, imported from the
+  submodule) makes the frames, cut at the end of the track's data, where
+  AGOS loops it.
 
 ### Drawing
 
@@ -163,19 +169,35 @@ compare with ScummVM's.
 ### Sound
 
 - **Music** on the YM2149 everywhere: `STDL_LoadMusic` and
-  `STDL_PlayMusic` of the track's STM, looped when the GMF says so.
-- **Speech and effects** on a DMA machine: one 12,517Hz ring in ST-RAM
-  under `STDL_PlaySampleLoop` (`extern/stdl/examples/mixahead.c`), two
-  channels mixed into it as `(a+b)>>1`: speech streamed from disk, one
-  effect at a time. Topped up in full before any load that blocks.
-  `isVoiceActive` is the speech channel's.
+  `STDL_PlayMusic` of the track's STM, looped when the GMF says so (all
+  35 are).
+- **Speech and effects** on a DMA machine (`sys_sound.c`): an 8K ring in
+  ST-RAM that the DMA loops at 12,517Hz (`STDL_PlaySampleLoop`), mixed
+  1,536 samples (123ms) ahead of it from a VBL callback (`STDL_AddVBL`),
+  after `extern/stdl/examples/mixahead.c`. Changed from mixing in the
+  main loop: an ST's frame can take a second, and the VBL keeps the
+  sound's pace whatever the frame does. Two channels, the speech and
+  one effect at a time, each read from its file by the main loop into a
+  16K buffer of its own (1.3s), so the VBL never reads a disk; a read of
+  4K or more (`stream_read`) and a music load top both up first.
+  STDL's voices would mix in the VBL too, but they cannot stream: a
+  voice plays at most 64K and says nothing of where it is.
+- **Summed and clamped**, not `(a+b)>>1` as first planned: the speech
+  peaks at 103 of 128 (rms 11) and the effects are seldom loud, so a sum
+  keeps each at its own level and seldom clips, where halving would make
+  the speech quieter. The add is assembly (38 cycles a sample, gcc's C
+  about 70), checked against the C on an ST in Hatari for every pair of
+  bytes.
+- `isVoiceActive` is the speech channel's, and AGOS's `pauseAll` holds
+  both channels (`sys_sound_pause`).
 - **The game always speaks** (`_speech`): the English CD's scripts wait
   for each line's speech to end. Where it is not heard (a plain ST, or
   speech turned off) it is timed by its length in `SPEECH.IDX`, unheard.
   `_subtitles` stays off for English, as in AGOS; `_speechText` shows a
   line's text where its speech is not heard.
 - **A plain ST** has no DMA sound: no effects, the speech timed and its
-  text shown.
+  text shown. So is a DMA machine without `SPEECH0.DAT`
+  (`convert.py --no-speech`): `sys_has_speech`.
 
 ### Timing and memory
 
@@ -186,15 +208,17 @@ compare with ScummVM's.
   two ticks behind keeps one more due at once, where AGOS puts the next
   a period on and a slow machine sleeps till it. The host keeps
   ScummVM's 20ms steps, and its trace is still ScummVM's.
-- About 1.4MB once started, besides the program's own 171K: AGOS's
+- About 1.4MB once started, besides the program's own 198K: AGOS's
   1,000,000-byte zone pool (keep it until its high-water mark is
   measured: smaller, `allocBlock` can loop for ever), its tables, its
   screens a byte a pixel, the presenter's planar copy and three pages,
-  and on a DMA machine 144K for sound, still to come. The largest free
-  block once the engine has started, in Hatari under EmuTOS (December
-  2026): ST 2300K of 3675K, Falcon 1732K of 3334K, with 4MB; a TT with
-  2MB of ST-RAM and 4MB of TT-RAM 1303K of 1754K ST-RAM (the pages) and
-  2413K of 3773K TT-RAM (everything else).
+  the music's track (46K at most), and on a DMA machine 41K for the
+  sound (the ring and the two channels' buffers). The largest free
+  block once the engine has started, before the first track, in Hatari
+  under EmuTOS (December 2026): ST 2282K of 3657K, Falcon 1674K of
+  3316K, with 4MB; a TT with 2MB of ST-RAM and 4MB of TT-RAM 1295K of
+  1754K ST-RAM (the pages and the ring) and 2331K of 3755K TT-RAM
+  (everything else).
 
 ## Outstanding
 
@@ -216,8 +240,12 @@ In order; each step ends running.
    take most of a frame (`tests/profile.txt`).
 3. **The interface**: mouse, verbs, hit areas, inventory, speech text,
    pathfinding and walking; playable through the first rooms.
-4. **Sound**: music, effects and speech.
-5. **Saving and loading**, the keys, the rest of `STREGONE.CFG` (it has
-   `profile`, `trace` and `seed`: `STREGONE.CFG.template`).
+4. **Sound**: done. Music on every machine; effects and speech on an
+   STE, a TT and a Falcon, recorded in Hatari (`tests/sound.txt`) and
+   found in the recording, in the host's order and at its intervals.
+   Nobody has listened to the YM2149's arrangement of the music yet.
+5. **Saving and loading**, the keys (T and V among them), the rest of
+   `STREGONE.CFG` (it has `profile`, `trace` and `seed`:
+   `STREGONE.CFG.template`).
 6. **A release**: the docs, a picture, workflows, a checklist played on
    real machines.

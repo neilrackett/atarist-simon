@@ -482,6 +482,15 @@ void host_load_events(const char *path)
             }
             add(at, SYS_EV_KEYDOWN, -1, -1, x, ch, NULL);
             add(at + 50, SYS_EV_KEYUP, -1, -1, x, ch, NULL);
+        } else if ((strcmp(verb, "altkey") == 0 || strcmp(verb, "ctrlkey") == 0)
+                   && sscanf(line, "%*u %*s %d", &x) == 1) {
+            /* a key with Alt or Ctrl held: the quick saves and loads */
+            int flags = verb[0] == 'a' ? KBD_ALT : KBD_CTRL;
+
+            add(at, SYS_EV_KEYDOWN, -1, -1, x, 0, NULL);
+            evs[nev - 1].e.kbd.flags = (uint16)flags;
+            add(at + 50, SYS_EV_KEYUP, -1, -1, x, 0, NULL);
+            evs[nev - 1].e.kbd.flags = (uint16)flags;
         } else if (strcmp(verb, "dump") == 0 && sscanf(line, "%*u %*s %63s", arg) == 1) {
             add(at, SYS_EV_NONE, -1, -1, 0, 0, arg);
         } else if (strcmp(verb, "quit") == 0) {
@@ -536,6 +545,19 @@ bool sys_has_samples(void)
     return host.samples;
 }
 
+bool sys_has_speech(void)
+{
+    return host.samples;
+}
+
+void sys_sound_pause(bool pause)
+{
+}
+
+void sys_sound_fill(void)
+{
+}
+
 void sys_music_play(uint track, bool loop)
 {
     if (host.trace_sound) {
@@ -548,6 +570,10 @@ void sys_music_stop(void)
 }
 
 void sys_music_pause(bool pause)
+{
+}
+
+void sys_music_volume(uint volume)
 {
 }
 

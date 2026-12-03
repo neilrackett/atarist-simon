@@ -25,8 +25,9 @@ Sorcerer, copied from your own CD.
    lengths, which time the speech where it is not heard: about 100MB
    less. Without SIMON.VOC or EFFECTS.VOC that part is left out.
 
-Music (the GME's GMF tracks to STDL's YM streams) is converted by a
-later step of this script, still to come.
+4. Converts the music, the GME's 35 GMF tracks, to STDL's YM2149
+   register streams, MUS00.STM to MUS34.STM (tools/gmf.py, through
+   STDL's stdlconv in extern/stdl).
 
 Needs only Python 3's standard library. A file is copied or converted
 again only when its source or this script changed, so a second run is
@@ -38,6 +39,7 @@ import os
 import shutil
 import sys
 
+import gmf
 import voc
 
 # ScummVM's detection (engines/agos/detection_tables.h): the MD5 of each
@@ -173,6 +175,24 @@ def sound(src, out, with_speech):
                           "SPEECH.IDX, no speech" % (k, n))
 
 
+def music(gme, out):
+    here = [os.path.abspath(__file__), gmf.__file__,
+            os.path.join(gmf.STDLCONV, "stdlconv.py")]
+    outs = [os.path.join(out, "MUS%02d.STM" % n) for n in range(gmf.TRACKS)]
+    if not stale(outs, [gme] + here):
+        return
+    with open(gme, "rb") as f:
+        data = f.read()
+    size = 0
+    for n, track in enumerate(gmf.tracks(data)):
+        stm, frames = gmf.stm(track)
+        with open(outs[n], "wb") as f:
+            f.write(stm)
+        size += len(stm)
+    print("convert.py: %d music tracks into MUS00.STM-MUS%02d.STM, %dK"
+          % (gmf.TRACKS, gmf.TRACKS - 1, size // 1024))
+
+
 def main(argv):
     args = argv[1:]
     with_speech = "--no-speech" not in args
@@ -195,6 +215,7 @@ def main(argv):
         copied += copy(p, out, name)
     print("convert.py: %d of %d files copied into %s" % (copied, len(COPIED), out))
     sound(src, out, with_speech)
+    music(paths["SIMON.GME"], out)
     return 0
 
 

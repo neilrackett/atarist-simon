@@ -41,9 +41,11 @@ A script is the driver's commands, one a line, with `#` comments:
 | `key VAL`, `keydown VAL`, `keyup VAL` | an ST scancode (0x01 is Esc); a key is `keydown`, `sleep 0.3`, `keyup`, as a press and release in one frame can be lost |
 | `click` | a double left click |
 | `text STR` | types STR |
+| `fifo hatari-shortcut recsound` | starts recording the sound, and stops it the second time; with `SOUND=on`, to `sound.wav` in the run's folder |
 | `expect TEXT` | not sent: the run passes only if the console has printed TEXT by its end |
 | `expectlog TEXT` | not sent: the run passes only if `STREGONE.LOG` holds TEXT by its end |
 | `cfg LINE` | not sent: a line of `dist/STREGONE.CFG` for the run, which is removed after it (`STREGONE.CFG.template` has the settings) |
+| `env NAME=VALUE` | not sent: the run's `FF` or `SOUND`, where the command line does not set it |
 
 ## The scripts
 
@@ -51,6 +53,7 @@ A script is the driver's commands, one a line, with `#` comments:
 | --- | --- |
 | `intro` | the engine starts and plays the start of the intro, in 16 colours on an ST and 256 on a TT or a Falcon; `STREGONE.LOG` gives the memory left once it has started |
 | `room` | Esc skips the intro to the first room, Simon's, where the game shows the pointer; two pictures of it, and the frames' cost in `STREGONE.LOG` |
+| `sound` | the intro at its own speed, its sound recorded to `sound.wav` for 60 seconds: music on every machine, and on an STE, a TT or a Falcon effects and speech, which `STREGONE.LOG` counts (below) |
 | `profile` | Hatari's profile of the first room (below); not one of the tests |
 
 `make play` plays the build in a window instead: `MACHINE=st`, `ste` (the
@@ -70,7 +73,17 @@ the flip's wait); the groups converted of those the engine marked; the
 VGA's timer runs against the 200 that 10 seconds should have, which is
 the game's speed; an ST's new choices of colour and what each cost; and
 the time the engine waited for its next tick. `profile = 2` adds a line
-for each choice. Hatari's numbers compare one build with another; they
+for each choice. On a machine with DMA sound, a second line counts what
+the mixer mixed in those seconds:
+
+```
+STREGONE:sound: 34870 samples of speech, 32752 of effects, 0 late, 0 starved
+```
+
+`late` counts the blanks that found the DMA past what was mixed, and
+`starved` the samples a channel had not yet read from the disk when
+they were due: both should be 0 once the game has started. Each music
+track is logged as it starts. Hatari's numbers compare one build with another; they
 do not say what a real machine's frame costs.
 
 To see where the time goes, Hatari's profiler needs the program with its
@@ -90,7 +103,7 @@ with its own and with what it called.
 
 The engine also builds for the computer it is written on, headless,
 with ASan and UBSan: the same files, with `tests/host` standing in for
-the machine (`main.c` and `sys_atari.c` left out). It is how the engine
+the machine (`main.c`, `sys_atari.c` and `sys_sound.c` left out). It is how the engine
 is checked against ScummVM, and a quicker way than any emulator to see
 a picture. It reads the game's files from `dist/DATA` (`make data`).
 
@@ -112,7 +125,7 @@ millisecond.
 | `-v`, `-V` | traces the VGA scripts' opcodes (`vga_opcode`), and dumps each script as it starts (`vga_script`) |
 | `-s SEED` | seeds the random numbers (0 if not given) |
 | `-n MS` | quits at MS virtual milliseconds |
-| `-e FILE` | plays the events in FILE, a line each, the time in milliseconds first: `move X Y`, `click X Y`, `rclick X Y`, `key CODE [CH]`, `dump NAME` (a picture) and `quit` |
+| `-e FILE` | plays the events in FILE, a line each, the time in milliseconds first: `move X Y`, `click X Y`, `rclick X Y`, `key CODE [CH]`, `altkey CODE` and `ctrlkey CODE` (with Alt or Ctrl held), `dump NAME` (a picture) and `quit` |
 | `-d MS`, `-o DIR` | a picture every MS milliseconds, into DIR |
 | `-q` | pictures in an ST's 16 colours, through the quantiser |
 | `-m` | reports any screen write the engine did not mark |

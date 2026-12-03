@@ -20,8 +20,8 @@ ScummVM already plays it on a TT or a Falcon, but needs 16MB or more to
 do so. STregone is built for the machines the game could have come out on.
 
 **Work in progress.** So far STregone plays the intro and reaches the
-first room, in 16 colours on an ST and 256 on a TT or a Falcon, silent;
-it is not yet ready to be played. [AGENTS.md](AGENTS.md) has the design
+first room, in 16 colours on an ST and 256 on a TT or a Falcon, with its
+music, speech and sound effects; it is not yet ready to be played. [AGENTS.md](AGENTS.md) has the design
 and what is still to do.
 
 - [Building](docs/building.md): the game's files, and building

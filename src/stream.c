@@ -18,6 +18,7 @@
 
 #include "agos.h"
 #include "stream.h"
+#include "sys.h"
 
 struct Stream {
     FILE *f;
@@ -104,9 +105,18 @@ void stream_close(Stream *s)
     }
 }
 
+/* a read of 4K or more blocks the engine for long enough that the
+ * sound tops its own buffers up first */
+#define LONG_READ 4096
+
 uint32 stream_read(Stream *s, void *dst, uint32 n)
 {
-    size_t got = fread(dst, 1, n, s->f);
+    size_t got;
+
+    if (n >= LONG_READ) {
+        sys_sound_fill();
+    }
+    got = fread(dst, 1, n, s->f);
 
     if (got < n) {
         s->eos = true;

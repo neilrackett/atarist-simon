@@ -11,16 +11,18 @@
 # and STREGONE.TOS started.
 #
 # A script is run.sh's commands, one a line (waitfor, waitfile, sleep,
-# shot, key, keydown, keyup, click, text), with # comments; @DIST@ is
-# the drive (dist), for waitfile. Three kinds of line are not sent: cfg
-# lines are written to dist/STREGONE.CFG for the run (and it is removed
-# after), expect names text the program's console must have printed by
-# the end, and expectlog text its STREGONE.LOG must hold. A run passes when every one
-# is found. Its console log, STREGONE.LOG and screenshots go to
-# tmp/runs/NAME-MACHINE.
+# shot, key, keydown, keyup, click, text, fifo), with # comments; @DIST@
+# is the drive (dist), for waitfile. Four kinds of line are not sent:
+# cfg lines are written to dist/STREGONE.CFG for the run (and it is
+# removed after), env lines (env FF=off) set the run's environment where
+# the caller has not, expect names text the program's console must have
+# printed by the end, and expectlog text its STREGONE.LOG must hold. A
+# run passes when every one is found. Its console log, STREGONE.LOG and
+# screenshots go to tmp/runs/NAME-MACHINE, and with SOUND on, what
+# `fifo hatari-shortcut recsound` records, as sound.wav.
 #
-# Environment: FF (fast-forward, default on), MONITOR, TOS and HATARI as
-# hatari.sh has them.
+# Environment: FF (fast-forward, default on), SOUND (off, the default,
+# or on), MONITOR, TOS and HATARI as hatari.sh has them.
 set -u
 NAME=$1
 shift
@@ -32,11 +34,15 @@ RUN=$REPO/extern/stdl/tests/hatari/run.sh
 [ -f "$REPO/dist/STREGONE.TOS" ] || { echo "No build: run build.sh first." >&2; exit 2; }
 
 # the commands, joined for run.sh; the expectations, one a line
-CMDS=$(grep -v '^[[:space:]]*\(#\|$\|expect \|expectlog \|cfg \)' "$SCRIPT_FILE" \
+CMDS=$(grep -v '^[[:space:]]*\(#\|$\|expect \|expectlog \|cfg \|env \)' "$SCRIPT_FILE" \
        | sed "s#@DIST@#$REPO/dist#g" | paste -sd ';' -)
 EXPECTS=$(sed -n 's/^[[:space:]]*expect //p' "$SCRIPT_FILE")
 EXPECTLOGS=$(sed -n 's/^[[:space:]]*expectlog //p' "$SCRIPT_FILE")
 CFGS=$(sed -n 's/^[[:space:]]*cfg //p' "$SCRIPT_FILE")
+# the script's environment, under the caller's
+while IFS='=' read -r k v; do
+  [ -n "$k" ] && [ -z "${!k:-}" ] && export "$k=$v"
+done <<< "$(sed -n 's/^[[:space:]]*env //p' "$SCRIPT_FILE")"
 
 failed=0
 for m in $MACHINES; do
@@ -46,7 +52,8 @@ for m in $MACHINES; do
     R=$REPO/tmp/runs/$NAME-$m
     rm -rf "$R"
     mkdir -p "$R"
-    : > "$R/hatari.cfg"
+    # Hatari records its sound where its configuration says
+    printf '[Sound]\nszYMCaptureFileName = %s/sound.wav\n' "$R" > "$R/hatari.cfg"
     rm -f "$REPO/dist/STREGONE.LOG" "$REPO/dist/STREGONE.CFG"
     [ -n "$CFGS" ] && printf '%s\n' "$CFGS" > "$REPO/dist/STREGONE.CFG"
     case $m in
@@ -55,7 +62,8 @@ for m in $MACHINES; do
       *)      late="--memsize 4 --cpu-exact on" ;;
     esac
     SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy HATARI=$HATARI TOS=$TOS \
-      MACHINE=$m MONITOR=$MONITOR FF=${FF:-on} EXTRA="--configfile $R/hatari.cfg" \
+      MACHINE=$m MONITOR=$MONITOR FF=${FF:-on} SOUND=${SOUND:-off} \
+      EXTRA="--configfile $R/hatari.cfg" \
       LATE="$late" "$RUN" "$NAME-$m" "$REPO/dist/STREGONE.TOS" 3 "$CMDS" \
       > "$R/run.txt" 2>&1
     OUT=$REPO/extern/stdl/tests/hatari/out

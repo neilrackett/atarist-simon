@@ -323,7 +323,7 @@ int agos_init(void)
      * logic runs as for the speech alone, and STregone prints the text
      * the game has for a line where the line is not heard */
     _subtitles = false;
-    _speechText = cfg_subtitles || !sys_has_samples() || !_speechHeard;
+    _speechText = cfg_subtitles || !sys_has_speech() || !_speechHeard;
 
     /* Setup mixer */
     syncSoundSettings();
@@ -476,8 +476,6 @@ void agos_quit(void)
 
 /* --- the rest ---------------------------------------------------------- */
 
-/* AGOS pauses the mixer's sounds too; the machine has no pause for its
- * samples, so speech and an effect play on */
 void pauseEngineIntern(bool pauseIt)
 {
     if (pauseIt) {
@@ -486,10 +484,12 @@ void pauseEngineIntern(bool pauseIt)
         _pause = true;
 
         snd_musicPause(true);
+        sys_sound_pause(true);
     } else {
         _pause = false;
 
         snd_musicPause(false);
+        sys_sound_pause(false);
     }
 }
 
@@ -523,7 +523,7 @@ void syncSoundSettings(void)
         _effectsVolume = newEffectsVolume;
     }
     _speechHeard = !cfg_speech_mute;
-    _speechText = cfg_subtitles || !sys_has_samples() || !_speechHeard;
+    _speechText = cfg_subtitles || !sys_has_speech() || !_speechHeard;
 
     snd_syncSoundSettings();
 }
