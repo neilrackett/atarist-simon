@@ -16,6 +16,13 @@
  * the map and moves the 16 with the colours they are, so nothing on
  * the screen has to be converted again: only the registers change.
  *
+ * An ST's picture can be split (STDL_OpenSplit): the room above line
+ * QUANT_SPLIT and the panel below it get 16 colours each, a Quant for
+ * each, each choosing for its own rows (quant_rows). The presenter
+ * splits it only while the two lines between them are black
+ * (quant_gap), which hides where the registers change, and the pointer
+ * is shown; a picture over the whole screen gets one Quant's 16.
+ *
  * No STDL here: the host tests it as it is.
  */
 
@@ -38,7 +45,21 @@ typedef struct Quant {
     byte fresh[256];        /* colours drawn since the last update: the
                              * presenter sets one for each pixel it
                              * converts */
+    int y0, rows;           /* the picture's rows it chooses for */
+    uint32 groups;          /* their 16-pixel groups, 20 a row */
 } Quant;
+
+/* the panel's first line: the room (window 4) ends at line 133, and
+ * lines 134 and 135 are black between it and the verbs */
+#define QUANT_SPLIT 135
+
+/* The rows of the picture q chooses for, y0 to y0 + rows - 1; it
+ * chooses afresh at its next update. */
+void quant_rows(Quant *q, int y0, int rows);
+
+/* Whether a 320 by 200 picture can be split: lines QUANT_SPLIT - 1 and
+ * QUANT_SPLIT all colour 0. */
+bool quant_gap(const byte *pixels);
 
 /* what quant_update did */
 enum {
@@ -67,9 +88,9 @@ void quant_count(const byte *pixels, int w, int h, int pitch, uint32 *weight);
 /* An ST's screen, once a frame, after the picture is converted: rgb
  * the logical colours, target the colours a fade that starts now is
  * heading for (NULL if none), changed whether rgb changed since the
- * last call, groups how many 16-pixel groups of the picture changed,
- * and pixels the picture (320 by 200, a byte a pixel); q->fresh says
- * which colours those groups had. A fade follows on the registers.
+ * last call, groups how many 16-pixel groups of q's rows changed, and
+ * pixels the picture (320 by 200, a byte a pixel); q->fresh says which
+ * colours those groups had. A fade follows on the registers.
  * The 16 are chosen again for what is shown for other new colours, for
  * a colour drawn that the choice did not weigh and that is not black
  * now, and for a picture mostly new under colours not faded to dark. */

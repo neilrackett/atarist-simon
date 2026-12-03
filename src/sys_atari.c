@@ -15,7 +15,9 @@
  * pixels differ from what was converted last time, into a planar copy
  * of the screen (the shadow), through a map from the 256 colours onto
  * the screen's: itself on 8 planes, the quantiser's 16 on an ST
- * (quant.c). Then it copies to the page about to be shown every group
+ * (quant.c), or on an ST with the room above the panel, 16 for each,
+ * STDL's split setting the registers again at the panel's first line.
+ * Then it copies to the page about to be shown every group
  * the shadow changed in since that page was last shown, draws the
  * pointer on it, and flips. So the cost of a frame is what changed in
  * it, as AGOS's own dirty rectangles decide, and nothing else; a
@@ -66,10 +68,14 @@ static int page;                /* the page being drawn */
 /* the colours */
 static byte logical[256 * 3];
 static bool colours_changed;
-static Quant quant;
-static byte map[256];           /* logical colour -> the screen's */
-static uint32 c2p4[256];        /* an ST's: a colour's four plane bits */
-static bool remap_all;
+/* an ST's two halves: [0] the picture above the split, or all of it
+ * unsplit, [1] the picture from the split down */
+static Quant quant[2];
+static bool split;              /* two halves now */
+static bool split_refused;      /* STDL would not open it */
+static byte map[2][256];        /* logical colour -> the screen's */
+static uint32 c2p4[2][256];     /* an ST's: a colour's four plane bits */
+static bool remap[2];           /* a half converted again, all of it */
 static byte target[256 * 3];    /* where a fade is heading */
 static bool target_set;
 
@@ -79,7 +85,8 @@ static byte cur_col[16];        /* the colour of each index: logical, or
                                  * the pointer's own once it has some */
 static byte cur_pal[16 * 3];    /* the pointer's own colours */
 static bool cur_has_pal;
-static byte cur_map[16];        /* each index's colour on the screen */
+static byte cur_map[2][16];     /* each index's colour on the screen,
+                                 * in each half */
 static bool cur_map_stale = true;
 static int cur_w, cur_h, cur_hx, cur_hy;
 static bool cur_show, cur_moved;
@@ -188,8 +195,9 @@ bool sys_init(void)
     doubled = deep && screen->pitch == 2 * sstride;
     STDL_StagePalette(1);
     for (i = 0; i < 256; i++) {
-        map[i] = (byte)i;
+        map[0][i] = map[1][i] = (byte)i;
     }
+    quant_rows(&quant[0], 0, 200);
 
     shadow = (byte *)calloc(200, (size_t)sstride);
     shown = (byte *)calloc(200, 320);
@@ -353,15 +361,15 @@ void sys_mark_groups(int y, uint32 groups)
 }
 
 /* the four plane bits of an ST colour slot, each in the low bit of a
- * byte of a long, plane 0 in the top byte */
-static void build_c2p4(void)
+ * byte of a long, plane 0 in the top byte: half h's */
+static void build_c2p4(int h)
 {
     int c;
 
     for (c = 0; c < 256; c++) {
-        uint32 s = map[c];
+        uint32 s = map[h][c];
 
-        c2p4[c] = ((s & 1) << 24) | ((s & 2) << 15) | ((s & 4) << 6) | ((s & 8) >> 3);
+        c2p4[h][c] = ((s & 1) << 24) | ((s & 2) << 15) | ((s & 4) << 6) | ((s & 8) >> 3);
     }
 }
 
@@ -375,7 +383,8 @@ static void build_c2p4(void)
  * byte of a long, shifted into one of two sums (pixels 0-7 and 8-15);
  * each sum's bytes are then its pixels' plane bytes, which two movep.l
  * put in the high and low bytes of the group's four plane words. */
-static int conv4(const byte *src, byte *old, uint16 *dst, int force)
+static int conv4(const byte *src, byte *old, uint16 *dst, int force,
+                 const uint32 *tab, byte *fresh)
 {
     __asm__ volatile(
         "tst.w %1\n\t"
@@ -425,14 +434,14 @@ static int conv4(const byte *src, byte *old, uint16 *dst, int force)
         "moveq #1,%1\n"
         "9:"
         : "+a"(src), "+d"(force)
-        : "a"(old), "a"(dst), "a"(c2p4), "a"(quant.fresh)
+        : "a"(old), "a"(dst), "a"(tab), "a"(fresh)
         : "d0", "d1", "d2", "d3", "cc", "memory");
     return force;
 }
 
 /* conv4 for a remap, which converts every group: no compare, and no
  * colours noted, as the quantiser forgets them after a remap */
-static void conv4_all(const byte *src, byte *old, uint16 *dst)
+static void conv4_all(const byte *src, byte *old, uint16 *dst, const uint32 *tab)
 {
     __asm__ volatile(
         "move.l (%0),(%1)\n\t"
@@ -460,7 +469,7 @@ static void conv4_all(const byte *src, byte *old, uint16 *dst)
         "movep.l %%d1,0(%2)\n\t"
         "movep.l %%d2,1(%2)"
         : "+a"(src)
-        : "a"(old), "a"(dst), "a"(c2p4)
+        : "a"(old), "a"(dst), "a"(tab)
         : "d0", "d1", "d2", "cc", "memory");
 }
 
@@ -482,18 +491,22 @@ static void conv8(const byte *src, uint16 *dst)
     }
 }
 
-/* convert what was marked into the shadow, where it changed; the
- * number of groups converted */
-static uint32 convert(void)
+/* convert what was marked in rows y to end - 1, half h's, into the
+ * shadow, where it changed; the number of groups converted. Out of line,
+ * so the two halves share its code */
+static uint32 __attribute__((noinline)) convert_rows(int y, int end, int h)
 {
     uint32 count = 0;
-    const byte *src = _screenSurface.pixels;
-    byte *old = shown, *dst = shadow;
-    int y;
+    const byte *src = _screenSurface.pixels + STDL_MulU16((unsigned)y, 320);
+    byte *old = shown + STDL_MulU16((unsigned)y, 320);
+    byte *dst = shadow + STDL_MulU16((unsigned)y, (unsigned)sstride);
+    const bool all = remap[h];
+    const uint32 *tab = c2p4[h];
+    byte *fresh = quant[h].fresh;
 
     /* rows by pointer, and a row's groups by shifting its bits out: no
      * multiply, and no shift by a count, which a 68000 pays for */
-    for (y = 0; y < 200; y++, src += 320, old += 320, dst += sstride) {
+    for (; y < end; y++, src += 320, old += 320, dst += sstride) {
         uint32 bits = marked[y], done = 0, bit = 1;
         const byte *gs = src;
         byte *go = old, *gd = dst;
@@ -508,16 +521,16 @@ static uint32 convert(void)
             }
             prof_marked++;
             if (!deep) {
-                if (remap_all) {
-                    conv4_all(gs, go, (uint16 *)gd);
-                } else if (!conv4(gs, go, (uint16 *)gd, 0)) {
+                if (all) {
+                    conv4_all(gs, go, (uint16 *)gd, tab);
+                } else if (!conv4(gs, go, (uint16 *)gd, 0, tab, fresh)) {
                     continue;
                 }
             } else {
                 const uint32 *s = (const uint32 *)gs;
                 uint32 *o = (uint32 *)go;
 
-                if (!remap_all && s[0] == o[0] && s[1] == o[1] && s[2] == o[2] && s[3] == o[3]) {
+                if (!all && s[0] == o[0] && s[1] == o[1] && s[2] == o[2] && s[3] == o[3]) {
                     continue;
                 }
                 o[0] = s[0];
@@ -535,12 +548,25 @@ static uint32 convert(void)
             owed[2][y] |= done;
         }
     }
-    if (count != 0) {
+    return count;
+}
+
+/* convert what was marked into the shadow, where it changed; the
+ * number of groups converted in each half in counts[] */
+static void convert(uint32 *counts)
+{
+    if (split) {
+        counts[0] = convert_rows(0, QUANT_SPLIT, 0);
+        counts[1] = convert_rows(QUANT_SPLIT, 200, 1);
+    } else {
+        counts[0] = convert_rows(0, 200, 0);
+        counts[1] = 0;
+    }
+    if (counts[0] + counts[1] != 0) {
         owes[0] = owes[1] = owes[2] = true;
     }
     any_marked = false;
-    remap_all = false;
-    return count;
+    remap[0] = remap[1] = false;
 }
 
 /* the groups a box covers, owed again to a page */
@@ -633,10 +659,10 @@ static void pay(int p)
 }
 
 /* the screen's colour nearest an r, g, b: of the 256 on 8 planes, of
- * the quantiser's 16 on an ST */
-static byte nearest_shown(const byte *c)
+ * half h's 16 on an ST */
+static byte nearest_shown(const byte *c, int h)
 {
-    const byte *pal = deep ? logical : quant.slot;
+    const byte *pal = deep ? logical : quant[h].slot;
     int n = deep ? 256 : 16, i, best = 0;
     long bestd = 0x7FFFFFFFL;
 
@@ -654,11 +680,15 @@ static byte nearest_shown(const byte *c)
 
 static void build_cur_map(void)
 {
-    int i;
+    int i, h;
 
-    for (i = 0; i < 16; i++) {
-        cur_map[i] = cur_has_pal ? nearest_shown(&cur_pal[(cur_col[i] & 15) * 3])
-                                 : map[cur_col[i]];
+    for (h = 0; h < 2; h++) {
+        const int q = split ? h : 0;
+
+        for (i = 0; i < 16; i++) {
+            cur_map[h][i] = cur_has_pal ? nearest_shown(&cur_pal[(cur_col[i] & 15) * 3], q)
+                                        : map[q][cur_col[i]];
+        }
     }
     cur_map_stale = false;
 }
@@ -695,7 +725,18 @@ static void draw_pointer(int p)
     }
     x = mouse_x - cur_hx;
     y = mouse_y - cur_hy;
-    STDL_BlitIndexed8(screen, cur_idx, cur_w, x, y, cur_w, cur_h, cur_map, 0);
+    if (split && y + cur_h > QUANT_SPLIT) {
+        /* below the split, in the panel's colours */
+        const int above = y < QUANT_SPLIT ? QUANT_SPLIT - y : 0;
+
+        if (above > 0) {
+            STDL_BlitIndexed8(screen, cur_idx, cur_w, x, y, cur_w, above, cur_map[0], 0);
+        }
+        STDL_BlitIndexed8(screen, cur_idx + STDL_MulU16((unsigned)above, (unsigned)cur_w),
+                          cur_w, x, y + above, cur_w, cur_h - above, cur_map[1], 0);
+    } else {
+        STDL_BlitIndexed8(screen, cur_idx, cur_w, x, y, cur_w, cur_h, cur_map[0], 0);
+    }
     drawn_x[p] = x;
     drawn_y[p] = y;
     drawn_w[p] = cur_w;
@@ -709,9 +750,11 @@ static void draw_pointer(int p)
  * was staged once it is called, so colours staged before a picture's
  * conversion (a TT's whole screen takes frames) showed the page before
  * it in them */
-static bool regs_owed;
+static bool regs_owed[2];       /* the palette's, the split's */
 
-static void set_registers(const byte *rgb, int n)
+/* n colours, 8 bits a channel, to the palette, or with LOWER to the
+ * split's colours below the panel's line */
+static void set_registers(const byte *rgb, int n, bool lower)
 {
     STDL_Colour c[256];
     int i;
@@ -722,42 +765,79 @@ static void set_registers(const byte *rgb, int n)
         c[i].b = rgb[i * 3 + 2];
         c[i].unused = 0;
     }
-    STDL_SetColours(screen, c, 0, n);
+    if (lower) {
+        STDL_SetSplitColours(c, 0, n);
+    } else {
+        STDL_SetColours(screen, c, 0, n);
+    }
 }
 
-static void update_colours_st(uint32 groups)
+/* Split the picture at the panel, or stop: where the two lines above
+ * it are black, the room and the panel 16 colours each, both halves
+ * chosen afresh; else one choice for the whole picture. Where STDL
+ * refuses the split (Timer B taken), the one choice stays. */
+static void set_split(bool on)
+{
+    if (on) {
+        if (STDL_OpenSplit(QUANT_SPLIT) < 0) {
+            sys_log("STREGONE: no split: %s", STDL_GetError());
+            split_refused = true;
+            return;
+        }
+        quant_rows(&quant[0], 0, QUANT_SPLIT);
+        quant_rows(&quant[1], QUANT_SPLIT, 200 - QUANT_SPLIT);
+    } else {
+        STDL_CloseSplit();
+        quant_rows(&quant[0], 0, 200);
+    }
+    split = on;
+    if (config.profile > 1) {
+        sys_log("STREGONE:split %s", on ? "on" : "off");
+    }
+}
+
+static void update_colours_st(const uint32 *groups)
 {
     uint32 t0 = config.profile ? STDL_GetHz38400() : 0;
+    uint32 counts[2];
+    bool remapped = false;
+    int h;
 
-    switch (quant_update(&quant, logical, target_set ? target : NULL,
-                         colours_changed, groups, _screenSurface.pixels)) {
-    case QUANT_REMAP:
-        if (config.profile > 1) {
-            sys_log("STREGONE:remap chosen in %lu 38400ths, %s",
-                    (unsigned long)(STDL_GetHz38400() - t0), quant_why);
+    for (h = 0; h < (split ? 2 : 1); h++) {
+        switch (quant_update(&quant[h], logical, target_set ? target : NULL,
+                             colours_changed, groups[h], _screenSurface.pixels)) {
+        case QUANT_REMAP:
+            if (config.profile > 1) {
+                sys_log("STREGONE:remap %d chosen in %lu 38400ths, %s", h,
+                        (unsigned long)(STDL_GetHz38400() - t0), quant_why);
+            }
+            memcpy(map[h], quant[h].map, sizeof(map[h]));
+            build_c2p4(h);
+            remap[h] = true;
+            sys_mark(0, quant[h].y0, 320, quant[h].rows);
+            remapped = true;
+            /* fall through */
+        case QUANT_REGS:
+            regs_owed[h] = true;
+            pointer_stale();
+            break;
+        default:
+            break;
         }
-        memcpy(map, quant.map, sizeof(map));
-        build_c2p4();
-        remap_all = true;
-        sys_mark_all();
-        convert();
+    }
+    if (remapped) {
+        convert(counts);
         if (config.profile > 1) {
             sys_log("STREGONE:remap converted at %lu 38400ths",
                     (unsigned long)(STDL_GetHz38400() - t0));
         }
         /* the screen as it was, in new colours: nothing drawn */
-        memset(quant.fresh, 0, sizeof(quant.fresh));
+        memset(quant[0].fresh, 0, sizeof(quant[0].fresh));
+        memset(quant[1].fresh, 0, sizeof(quant[1].fresh));
         if (config.profile) {
             prof_remaps++;
             prof_remap_work += STDL_GetHz38400() - t0;
         }
-        /* fall through */
-    case QUANT_REGS:
-        regs_owed = true;
-        pointer_stale();
-        break;
-    default:
-        break;
     }
     colours_changed = false;
     target_set = false;
@@ -801,15 +881,16 @@ static void __attribute__((noinline)) profile_log(uint32 now)
 
 void sys_present(void)
 {
-    uint32 groups = 0;
+    uint32 groups[2] = { 0, 0 };
     uint32 t0 = config.profile ? STDL_GetHz38400() : 0;
+    bool gap = false;
 
     if (screen == NULL || _screenSurface.pixels == NULL) {
         return;
     }
     /* nothing to show: the page as it is will do */
-    if (!any_marked && !colours_changed && !target_set && !regs_owed
-        && !owes[page] && !pointer_owed(page)) {
+    if (!any_marked && !colours_changed && !target_set && !regs_owed[0]
+        && !regs_owed[1] && !owes[page] && !pointer_owed(page)) {
         cur_moved = false;
         return;
     }
@@ -817,11 +898,25 @@ void sys_present(void)
         pointer_stale();
     }
     if (deep && colours_changed) {
-        regs_owed = true;
+        regs_owed[0] = true;
         colours_changed = false;
     }
     if (any_marked) {
-        groups = convert();
+        gap = (marked[QUANT_SPLIT - 1] | marked[QUANT_SPLIT]) != 0;
+        convert(groups);
+    }
+    /* split, or not. While split, it stops when the gap above the panel
+     * is drawn in with anything but black. While not, it starts where
+     * the gap is black and the pointer shown: the game's rooms, and
+     * not the intro's black screens between its pictures, each of which
+     * would choose both halves' colours and then the whole screen's
+     * again a few seconds later (2.3s of an ST's in Hatari). quant_gap stops
+     * at the first pixel that is not black. */
+    if (!deep && !split_refused
+        && (split ? gap && !quant_gap(_screenSurface.pixels)
+                  : cur_show && quant_gap(_screenSurface.pixels))) {
+        set_split(!split);
+        pointer_stale();
     }
     if (!deep) {
         update_colours_st(groups);
@@ -830,20 +925,22 @@ void sys_present(void)
     owe_box(page, drawn_x[page], drawn_y[page], drawn_w[page], drawn_h[page]);
     pay(page);
     draw_pointer(page);
-    if (regs_owed) {
-        if (deep) {
-            set_registers(logical, 256);
-        } else {
-            set_registers(quant.slot, 16);
+    if (regs_owed[0]) {
+        set_registers(deep ? logical : quant[0].slot, deep ? 256 : 16, false);
+        regs_owed[0] = false;
+    }
+    if (regs_owed[1]) {
+        if (split) {
+            set_registers(quant[1].slot, 16, true);
         }
-        regs_owed = false;
+        regs_owed[1] = false;
     }
     if (config.profile) {
         uint32 now = STDL_GetTicks(), work = STDL_GetHz38400() - t0;
 
         prof_frames++;
         prof_work += work;
-        prof_groups += groups;
+        prof_groups += groups[0] + groups[1];
         if (work > prof_most) {
             prof_most = work;
         }

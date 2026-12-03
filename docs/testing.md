@@ -137,7 +137,7 @@ a grid of points with `move` and `dump`, and compare the sentence line
 | `-n MS` | quits at MS virtual milliseconds |
 | `-e FILE` | plays the events in FILE, a line each, the time in milliseconds first: `move X Y`, `click X Y`, `rclick X Y`, `key CODE [CH]`, `altkey CODE` and `ctrlkey CODE` (with Alt or Ctrl held), `dump NAME` (a picture) and `quit` |
 | `-d MS`, `-o DIR` | a picture every MS milliseconds, into DIR |
-| `-q` | pictures in an ST's 16 colours, through the quantiser |
+| `-q` | pictures in an ST's colours, through the quantiser: 16 for the room and 16 for the panel below it where an ST splits the screen |
 | `-m` | reports any screen write the engine did not mark |
 | `-S` | pretends to have DMA sound: effects, and the speech heard; it is timed by its length in `SPEECH.IDX` either way |
 | `-E`, `-P`, `-A` | traces events, palette changes and sound |

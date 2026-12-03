@@ -170,13 +170,32 @@ compare with ScummVM's.
   32 to 22; in Hatari a new room's choice takes about a tenth longer.
   Simon's room is still the weakest: the sky in its doorway, the fire
   and his robe.
-- **A palette split**: the room (window 4, with the sprites and the
-  speech text) and the interface below it (bank 14's icons and arrows,
-  the window text) get 16 colours each, all 16 registers set at the
-  panel's first line by Timer B. It needs a new STDL call
-  (`STDL_OpenSplit`, `STDL_SetSplitColours`, `STDL_CloseSplit`), made in
-  STDL by its rules. It closes for full-screen scenes, and where Timer B
-  is refused, and one shared quantisation stands in.
+- **A palette split** (`STDL_OpenSplit`, STDL v1.37.0): the room
+  (window 4, with the sprites and the speech text) and the panel below
+  it (the sentence line, bank 14's icons and arrows, the window text)
+  get 16 colours each, a quantiser each (`quant_rows`), all 16
+  registers set again at line 135 by Timer B. Rows 134 and 135 are
+  black in every room, so a split a line late shows nothing.
+  - It opens where they are black and the pointer is shown, and closes
+    as soon as they are drawn in with another colour: the postcard and
+    the other full-screen pictures close it. The pointer is the test
+    because the intro is black between its pictures, and opening there
+    chose both halves' colours and then the whole screen's again a few
+    seconds later, which stopped an ST for 2.3s each time in Hatari.
+  - The pointer is drawn in two parts, each through its half's map.
+  - Where Timer B is refused, and on a TT or a Falcon, one choice for
+    the whole screen stands in, as before.
+  - On the host's pictures of the first rooms (`make hostrooms`, `-q`)
+    the mean delta E went from 7.2 to 5.9 and the worst twentieth's from
+    23 to 19: the room's mean from 8.5 to 7.3, the panel's from 4.4 to
+    3.0. In Simon's room the fire and his robe come nearer; the sky in
+    its doorway is still wrong.
+  - In Hatari, Simon's room on an ST: the presenter's work a frame was
+    22.6ms with the split against 22.4 without it while Simon stands
+    still, and about 42 against 39.4 in a busier stretch, besides the
+    split's interrupts (1.2% of an ST, STDL's SPLITCHK). A half where
+    nothing was drawn costs its quantiser nothing (`quant_update`), or
+    the panel's would have added 1.7ms a frame.
 
 ### Sound
 
@@ -252,13 +271,13 @@ In order; each step ends running.
 2. **Pictures**: zones and their pool, the 56 VGA opcodes, the decoders,
    the drawing, the palettes and fades. Done as far as the first room,
    which Esc reaches on an ST, a TT and a Falcon (`tests/room.txt`); the
-   VGA trace is ScummVM's until speech decides a wait. Still to do: the
-   palette split in STDL, and an ST's speed. In Hatari (which compares
-   builds, and does not budget a real ST's frame) a TT and a Falcon run
-   the first room at the game's speed and an ST at 65-85% of it, and
-   each new choice of an ST's colours stops it for about 1.3s; the
-   sprites' column loop (`drawVertImageCompressed`) and the conversion
-   take most of a frame (`tests/profile.txt`).
+   VGA trace is ScummVM's until speech decides a wait. The palette split
+   is done (STDL v1.37.0). Still to do: an ST's speed. In Hatari (which
+   compares builds, and does not budget a real ST's frame) a TT and a
+   Falcon run the first room at the game's speed and an ST at 65-85% of
+   it, and each new choice of an ST's colours stops it for about 1.3s;
+   the sprites' column loop (`drawVertImageCompressed`) and the
+   conversion take most of a frame (`tests/profile.txt`).
 3. **The interface**: done as far as the first rooms, on the host
    (`tests/host/rooms.txt`, `make hostrooms`): Simon picks up the
    magnet, goes outside, takes the map to the village, opens the shop

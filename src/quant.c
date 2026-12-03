@@ -573,8 +573,45 @@ void quant_count(const byte *pixels, int w, int h, int pitch, uint32 *weight)
     }
 }
 
-/* the picture's groups: 20 a row */
-#define GROUPS (20u * 200u)
+void quant_rows(Quant *q, int y0, int rows)
+{
+    q->y0 = y0;
+    q->rows = rows;
+    q->groups = (uint32)STDL_MulU16((unsigned)rows, 20);
+    q->used = 0;
+}
+
+bool quant_gap(const byte *pixels)
+{
+    /* a long at a time: the picture is the engine's own, long aligned */
+    const uint32 *p = (const uint32 *)(pixels + STDL_MulU16(QUANT_SPLIT - 1, 320));
+    int i;
+
+    for (i = 0; i < 160; i++) {
+        if (p[i] != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* q's rows of the picture, counted: all 200 for a Quant never given
+ * any */
+static void count_rows(const Quant *q, const byte *pixels, uint32 *weight)
+{
+    if (q->rows == 0) {
+        quant_count(pixels, 320, 200, 320, weight);
+    } else {
+        quant_count(pixels + STDL_MulU16((unsigned)q->y0, 320), 320, q->rows, 320,
+                    weight);
+    }
+}
+
+/* q's rows' groups */
+static uint32 groups_of(const Quant *q)
+{
+    return q->rows == 0 ? 20u * 200u : q->groups;
+}
 
 /* whether the colours shown are faded nearly to black: the brightest
  * channel of any weighted colour below a quarter */
@@ -667,7 +704,7 @@ static void choose_for(Quant *q, const byte *rgb, const byte *pixels, bool keep)
     int i, old_used = q->used;
 
     memset(weight, 0, sizeof(weight));
-    quant_count(pixels, 320, 200, 320, weight);
+    count_rows(q, pixels, weight);
     for (i = 1; i < 256; i++) {
         if (weight[i] != 0) {
             continue;
@@ -697,7 +734,7 @@ static bool still_fits(Quant *q, const byte *pixels)
     int i;
 
     memset(weight, 0, sizeof(weight));
-    quant_count(pixels, 320, 200, 320, weight);
+    count_rows(q, pixels, weight);
     for (i = 1; i < 256; i++) {
         all += weight[i];
         if (q->weight[i] == 0) {
@@ -765,7 +802,7 @@ static int update(Quant *q, const byte *rgb, const byte *target, bool changed,
         return QUANT_REMAP;
     }
     if (changed) {
-        if (!fresh && (q->since < GROUPS / 16 || still_fits(q, pixels))
+        if (!fresh && (q->since < (groups_of(q) >> 4) || still_fits(q, pixels))
             && quant_follow(q, rgb)) {
             quant_why = "followed";
             return QUANT_REGS;
@@ -778,7 +815,7 @@ static int update(Quant *q, const byte *rgb, const byte *target, bool changed,
      * the choice did not weigh, or most of the picture (a room drawn
      * after its colours were set). Much drawing in the colours the
      * choice weighed (a scene's animation, over and over) is followed. */
-    if (fresh || (q->since >= GROUPS / 2 && !dark(q, rgb))) {
+    if (fresh || (q->since >= (groups_of(q) >> 1) && !dark(q, rgb))) {
         if (!fresh && still_fits(q, pixels) && quant_follow(q, rgb)) {
             quant_why = "followed the drawing";
             return QUANT_REGS;
@@ -793,8 +830,18 @@ static int update(Quant *q, const byte *rgb, const byte *target, bool changed,
 int quant_update(Quant *q, const byte *rgb, const byte *target, bool changed,
                  uint32 groups, const byte *pixels)
 {
-    int r = update(q, rgb, target, changed, groups, pixels);
+    int r;
 
+    /* nothing drawn, no colour changed and no fade: everything as the
+     * last update left it, fresh empty (only a group converted notes
+     * its colours), since the same and so the colours dark or not as
+     * they were. A half where nothing moved, the panel most frames,
+     * then costs nothing, where an update with nothing to do took
+     * 1.7ms of an ST's in Hatari. */
+    if (groups == 0 && !changed && target == NULL && q->used != 0) {
+        return QUANT_SAME;
+    }
+    r = update(q, rgb, target, changed, groups, pixels);
     memset(q->fresh, 0, sizeof(q->fresh));
     return r;
 }

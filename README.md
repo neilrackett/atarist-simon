@@ -1,6 +1,6 @@
 # STregone
 
-<img src="./docs/images/stregone.png" alt="Simon's room, the first in the game, in 16 colours on an Atari ST and in 256 on a TT" width="1296" height="400"/>
+<img src="./docs/images/stregone.png" alt="Simon's room, the first in the game, on an Atari ST in 16 colours and 16 more for the panel below it, and in 256 on a TT" width="1296" height="400"/>
 
 Simon the Sorcerer engine for the Atari ST, TT & Falcon, by [Neil Rackett](https://neilrackett.com/atarist)
 
@@ -12,8 +12,8 @@ STregone (from _stregone_, streh-GOH-neh, Italian for sorcerer) is an engine of 
 for Simon the Sorcerer, written in C for the Atari ST family. It plays the
 game's own data, from the DOS CD version, on any ST with 4MB of RAM:
 
-- in 16 colours on an ST or an STE, and in the game's own 256 on a TT or
-  a Falcon, from one program
+- in 16 colours on an ST or an STE, with 16 more for the panel below the
+  room, and in the game's own 256 on a TT or a Falcon, from one program
 - with its music on the YM2149 of every machine
 - with its speech and sound effects on the DMA sound of an STE, a TT or a
   Falcon
@@ -80,8 +80,8 @@ setting.
   monitor; a TT with 2MB of ST-RAM and 4MB of TT-RAM will do
 - TOS 1.04 or later, or EmuTOS
 - A hard disk with about 10MB free, or 110MB with speech
-- 16 colours on an ST or an STE (16 more for the interface are still to
-  come); 256 on a TT or a Falcon
+- 16 colours on an ST or an STE, and 16 more for the interface below
+  the room; 256 on a TT or a Falcon
 - Music on the YM2149 of every machine; speech and sound effects on an
   STE, a TT or a Falcon, which for now are needed to follow what the
   other characters say

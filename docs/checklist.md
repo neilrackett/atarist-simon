@@ -38,6 +38,10 @@ machine, with its TOS and its hard disk driver.
       inventory's arrows scroll it
 - [ ] The room plays at the game's speed: compare with the log's `work`
       and `timer` (docs/testing.md has the line)
+- [ ] On an ST or an STE, the panel below the room in colours of its
+      own (the verbs purple, the icons' own colours), and the line
+      between the two steady, with no colours flickering across it,
+      while Simon walks and the pointer moves over it
 - [ ] A room change: the next room's picture, colours and music
 
 ## Keys and settings
