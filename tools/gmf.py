@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Derived from ScummVM's AGOS engine (engines/agos) and its MIDI drivers
-# (audio), Copyright (C) the ScummVM Team, GPL-2.0-or-later
+# (audio), Copyright (C) the ScummVM Team, GPL-3.0-or-later
 """
 gmf.py: Simon the Sorcerer's DOS CD music, the GME's 35 GMF tracks, read
 as ScummVM's AGOS reads them (engines/agos/midiparser_gmf.cpp) and

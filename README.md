@@ -20,7 +20,7 @@ game's own data, from the DOS CD version, on any ST with 4MB of RAM:
 
 A plain ST plays the music, but has no DMA sound for the speech, and the
 CD has text only for Simon's own replies: the other characters' lines
-cannot yet be followed there.
+cannot be followed there. That is for the next version.
 
 ScummVM already plays it on a TT or a Falcon, but needs 16MB or more to
 do so. STregone is built for the machines the game could have come out on.

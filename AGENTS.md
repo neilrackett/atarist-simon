@@ -45,11 +45,10 @@ things are.
   `Copyright (C) 2026 Neil Rackett` and
   `SPDX-License-Identifier: GPL-3.0-or-later` (C and `.S` in `/* */`,
   `.s` with `|`, the rest with `#`). Markdown files have no header.
-- **Code from ScummVM**: ScummVM is GPL-2.0-or-later, so what is
-  translated from it can be released under GPL-3.0-or-later. A file with
-  code or tables translated from it says so under its copyright line:
-  `Derived from ScummVM's AGOS engine (engines/agos), Copyright (C) the
-  ScummVM Team, GPL-2.0-or-later`.
+- **Code from ScummVM**: ScummVM is GPL-3.0-or-later, as STregone is.
+  A file with code or tables translated from it says so under its
+  copyright line: `Derived from ScummVM's AGOS engine (engines/agos),
+  Copyright (C) the ScummVM Team, GPL-3.0-or-later`.
 - **The game's data is read a byte at a time**: every word or long in
   it goes through `read_be16`, `read_be32` or `read_le32`, never a cast
   to a pointer or a struct. A 68000 takes an address error on a word at
@@ -217,8 +216,9 @@ compare with ScummVM's.
   a blank (found by Alt+U's dump of every subroutine). Only Simon's
   replies in conversations (opcode 179) and a few descriptions have
   text. Where the speech is not heard, the other characters cannot be
-  followed: undecided (Outstanding, 4). So is a DMA machine without `SPEECH0.DAT`
-  (`convert.py --no-speech`): `sys_has_speech`.
+  followed, nor on a DMA machine without `SPEECH0.DAT` (`convert.py
+  --no-speech`, `sys_has_speech`): left for the next version
+  (Outstanding, 7).
 
 ### Timing and memory
 
@@ -268,12 +268,6 @@ In order; each step ends running.
    STE, a TT and a Falcon, recorded in Hatari (`tests/sound.txt`) and
    found in the recording, in the host's order and at its intervals.
    Nobody has listened to the YM2149's arrangement of the music yet.
-   Still to decide: the speech on a plain ST, where the CD's text does
-   not stand in for it (above). It could be played on the YM2149 from
-   a timer (a new STDL call, the music held while a line plays, its
-   cost on an 8MHz ST to be measured), or its text taken from the DOS
-   floppy version's files where the player has them, or a plain ST left
-   without the other characters' lines.
 5. **Saving and loading**: done. AGOS's own: the postcard's screen and
    Alt or Ctrl with a digit, to `SIMON1.001`.. beside the program,
    checked in Hatari on an ST, a TT and a Falcon (`tests/save.txt`).
@@ -285,3 +279,9 @@ In order; each step ends running.
    template and the converter as `tools.zip`, never the game's data)
    and the checklist are done. Still to do: the checklist played on a
    real ST, STE, TT and Falcon.
+7. **The next version**: the other characters' lines on a plain ST,
+   where the CD's text does not stand in for the speech (above). They
+   could be played on the YM2149 from a timer (a new STDL call, the
+   music held while a line plays, its cost on an 8MHz ST to be
+   measured), or their text taken from the DOS floppy version's files
+   where the player has them.
