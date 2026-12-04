@@ -372,7 +372,7 @@ void sys_sound_init(void)
     long fd;
 
     if (!STDL_GetMachineInfo()->has_dma_sound) {
-        sys_log("STREGONE: music on the YM2149; no DMA sound: no effects, speech timed");
+        sys_log("SIMON: music on the YM2149; no DMA sound: no effects, speech timed");
         return;
     }
     ring = (int8 *)st_alloc(RING);
@@ -399,7 +399,7 @@ void sys_sound_init(void)
         speech_file = 0;
         speech_files = true;
     }
-    sys_log("STREGONE: music on the YM2149; effects and speech on the DMA at %dHz: "
+    sys_log("SIMON: music on the YM2149; effects and speech on the DMA at %dHz: "
             "%u effects, %s", RATE, (uint)effects_count,
             speech_files ? "speech heard" : "no SPEECH0.DAT, speech timed");
 }
@@ -444,7 +444,7 @@ void sys_sound_profile(void)
     v = n_starved;
     n_speech = n_effect = n_late = n_starved = 0;
     __asm__ __volatile__("move.w %0,%%sr" : : "d"(sr) : "memory");
-    sys_log("STREGONE:sound: %lu samples of speech, %lu of effects, %lu late, %lu starved",
+    sys_log("SIMON:sound: %lu samples of speech, %lu of effects, %lu late, %lu starved",
             (unsigned long)s, (unsigned long)e, (unsigned long)l, (unsigned long)v);
 }
 
@@ -473,7 +473,7 @@ void sys_music_play(uint track, bool loop)
     }
     STDL_PlayMusic(music, loop ? -1 : 1);
     if (config.profile) {
-        sys_log("STREGONE:music %u, %d frames%s", track, STDL_MusicLength(music),
+        sys_log("SIMON:music %u, %d frames%s", track, STDL_MusicLength(music),
                 loop ? ", looped" : "");
     }
 }

@@ -7,8 +7,8 @@
 # (docs/testing.md), on one machine: tools/test_hatari.sh profile st
 cfg profile = 1
 cfg seed = 1
-waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/SIMON.LOG
+waitfor SIMON:ready
+waitfile SIMON:started @DIST@/SIMON.LOG
 fifo hatari-debug symbols prg
 sleep 3
 keydown 0x01
@@ -34,11 +34,11 @@ sleep 2
 keydown 0x01
 sleep 0.3
 keyup 0x01
-waitfile STREGONE:pointer @DIST@/SIMON.LOG
+waitfile SIMON:pointer @DIST@/SIMON.LOG
 sleep 10
 fifo hatari-debug profile on
 sleep 15
 fifo hatari-debug profile save @DIST@/../tmp/profile.txt
 sleep 3
-expect STREGONE:ready
-expectlog STREGONE:pointer
+expect SIMON:ready
+expectlog SIMON:pointer

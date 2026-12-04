@@ -116,7 +116,7 @@ static void copyWindow4(byte *dst0, const byte *src0, uint pitch, int sx, int sy
     }
 }
 
-/* STregone's own, for an ST's choice of its 16 colours (quant.h): what
+/* Simon's own, for an ST's choice of its 16 colours (quant.h): what
  * each bank's colours weigh more, for the sprites shown. A sprite's
  * colours are its bank's (palette * 16 and the pixel, drawImage_init).
  * Simon's pictures are zone 11's, in bank 2 in every room; bank 0's
@@ -732,7 +732,7 @@ void slowFadeIn(void)
 
     memset(_currentPalette, 0, sizeof(_currentPalette));
 
-    /* STregone: the fade's end, for an ST's colours */
+    /* Simon: the fade's end, for an ST's colours */
     sys_fade_target(_displayPalette, _fastFadeCount);
 
     for (c = 255; c >= 0; c -= 4) {

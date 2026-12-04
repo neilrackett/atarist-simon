@@ -1,4 +1,4 @@
-# STregone's data
+# Simon's data
 
 What `tools/convert.py` puts in `dist/DATA`, from the game's own files
 ([Building](building.md)): the DOS CD's, from `tmp/Simon1`, in

@@ -8,8 +8,8 @@
 cfg amiga = 1
 cfg profile = 1
 cfg seed = 1
-waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/SIMON.LOG
+waitfor SIMON:ready
+waitfile SIMON:started @DIST@/SIMON.LOG
 sleep 4
 shot
 sleep 14
@@ -29,11 +29,11 @@ sleep 2
 keydown 0x01
 sleep 0.3
 keyup 0x01
-waitfile STREGONE:pointer @DIST@/SIMON.LOG
+waitfile SIMON:pointer @DIST@/SIMON.LOG
 sleep 3
 shot
 sleep 3
 shot
-expect STREGONE: the Amiga's version
-expectlog STREGONE:pointer
-expectlog STREGONE:music 7, 6144 frames, looped
+expect SIMON: the Amiga's version
+expectlog SIMON:pointer
+expectlog SIMON:music 7, 6144 frames, looped

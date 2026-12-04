@@ -10,12 +10,12 @@ env SOUND=on
 cfg amiga = 1
 cfg profile = 1
 cfg seed = 1
-waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/SIMON.LOG
+waitfor SIMON:ready
+waitfile SIMON:started @DIST@/SIMON.LOG
 fifo hatari-shortcut recsound
 sleep 60
 fifo hatari-shortcut recsound
 sleep 1
 shot
-expect STREGONE: the Amiga's version
-expectlog STREGONE:music 7, 6144 frames, looped
+expect SIMON: the Amiga's version
+expectlog SIMON:music 7, 6144 frames, looped

@@ -16,8 +16,8 @@
  * they are, in 256.
  */
 
-#ifndef STREGONE_SYS_H
-#define STREGONE_SYS_H
+#ifndef SIMON_SYS_H
+#define SIMON_SYS_H
 
 #include "agos.h"
 
@@ -118,4 +118,4 @@ void sys_sound_fill(void);
 extern uint32 sys_frames;
 extern uint32 sys_timer_runs;
 
-#endif /* STREGONE_SYS_H */
+#endif /* SIMON_SYS_H */

@@ -4,7 +4,7 @@
 """
 convert.py [--no-speech] SRC OUT
 
-Makes STregone's DATA folder (OUT, usually dist/DATA) from the game's
+Makes Simon's DATA folder (OUT, usually dist/DATA) from the game's
 own files in SRC: the DOS CD version of Simon the Sorcerer, copied from
 your own CD (usually tmp/Simon1), into OUT/DOSCD; or the Amiga OCS
 version, the images of your own nine floppy disks or the files copied
@@ -12,7 +12,7 @@ off them (usually tmp/amiga), into OUT/OCS.
 
 The DOS CD:
 
-1. Checks that SRC holds a version STregone plays: the files ScummVM
+1. Checks that SRC holds a version Simon plays: the files ScummVM
    identifies the game by are compared by the MD5 of their first 5000
    bytes, as its detection table does, and then by size and SHA-256.
    Names are found whatever their case.
@@ -64,7 +64,7 @@ import mod2smf  # noqa: E402
 import voc  # noqa: E402
 
 # ScummVM's detection (engines/agos/detection_tables.h): the MD5 of each
-# file's first 5000 bytes, and what STregone has been checked against in
+# file's first 5000 bytes, and what Simon has been checked against in
 # full. One version for now: the English DOS CD, ScummVM's "Infocom CD".
 VERSIONS = [
     {
@@ -158,10 +158,10 @@ def identify(src):
         if all(md5_head(paths[n]) == want[0] for n, want in v["files"].items()):
             for n, (_, size, digest) in v["files"].items():
                 if os.path.getsize(paths[n]) != size or sha256(paths[n]) != digest:
-                    die("%s is %s's, but not as STregone was checked against "
+                    die("%s is %s's, but not as Simon was checked against "
                         "(size or SHA-256): is the copy damaged?" % (n, v["name"]))
             return v, paths
-    die("the files in %s are not a version STregone plays (it plays %s)"
+    die("the files in %s are not a version Simon plays (it plays %s)"
         % (src, "; ".join(v["name"] for v in VERSIONS)))
 
 
@@ -195,7 +195,7 @@ def sound(src, out, with_speech):
                                                      else "sound effects"))
             continue
         if os.path.getsize(p) != size or sha256(p) != digest:
-            die("%s is not as STregone was checked against (size or SHA-256): "
+            die("%s is not as Simon was checked against (size or SHA-256): "
                 "is the copy damaged?" % name)
         if name == "EFFECTS.VOC":
             dst = os.path.join(out, "EFFECTS.DAT")
@@ -265,9 +265,9 @@ def ocs(src, out):
             die("no %s in %s: put the images of the Amiga version's nine disks there, "
                 "or the files on them" % (n, src))
         if hashlib.md5(d[:5000]).hexdigest() != md5:
-            die("the files in %s are not a version STregone plays" % src)
+            die("the files in %s are not a version Simon plays" % src)
         if len(d) != size or hashlib.sha256(d).hexdigest() != digest:
-            die("%s is %s's, but not as STregone was checked against "
+            die("%s is %s's, but not as Simon was checked against "
                 "(size or SHA-256): is the copy damaged?" % (n, OCS["name"]))
     print("convert.py: %s" % OCS["name"])
     out = os.path.join(out, "OCS")

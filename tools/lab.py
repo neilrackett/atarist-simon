@@ -44,8 +44,8 @@ def main():
     print(" * of the STE's 4096 colours, 0xRGB: L* times 2, a* + 128, b* + 128.")
     print(" */")
     print()
-    print("#ifndef STREGONE_LAB_H")
-    print("#define STREGONE_LAB_H")
+    print("#ifndef SIMON_LAB_H")
+    print("#define SIMON_LAB_H")
     print()
     print("static const byte lab4096[4096][3] = {")
     row = []
@@ -57,7 +57,7 @@ def main():
             row = []
     print("};")
     print()
-    print("#endif /* STREGONE_LAB_H */")
+    print("#endif /* SIMON_LAB_H */")
 
 
 if __name__ == "__main__":

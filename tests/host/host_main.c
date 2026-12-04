@@ -8,7 +8,7 @@
  * pictures. Run from the repository's top, with the game's files in
  * dist/DATA (make data):
  *
- *   build/host/stregone [options]
+ *   build/host/simon [options]
  *     -t        trace the logic: opcodes and subroutines, as ScummVM's
  *               --debugflags=opcode,subroutine prints them
  *     -v        trace the VGA scripts' opcodes too (vga_opcode)
@@ -38,7 +38,7 @@
 
 static void usage(void)
 {
-    fprintf(stderr, "usage: stregone [-t] [-v] [-V] [-s SEED] [-n MS] [-e FILE] "
+    fprintf(stderr, "usage: simon [-t] [-v] [-V] [-s SEED] [-n MS] [-e FILE] "
                     "[-d MS] [-o DIR] [-q] [-i] [-m] [-S] [-a] [-E] [-P] [-A]\n");
     exit(2);
 }
@@ -98,7 +98,7 @@ int main(int argc, char *argv[])
     }
 
     if (!chooseVersion(amiga) || (amiga && getPlatform() != kPlatformAmiga)) {
-        fprintf(stderr, "stregone: no %s in dist/DATA (make data)\n",
+        fprintf(stderr, "simon: no %s in dist/DATA (make data)\n",
                 amiga ? "Amiga version" : "game");
         return 1;
     }

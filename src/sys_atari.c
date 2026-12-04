@@ -152,7 +152,7 @@ void error(const char *fmt, ...)
         fputc('\n', logf);
     }
     sys_quit();
-    fputs("STREGONE: error: ", stderr);
+    fputs("SIMON: error: ", stderr);
     va_start(ap, fmt);
     vfprintf(stderr, fmt, ap);
     va_end(ap);
@@ -174,7 +174,7 @@ bool sys_init(void)
     int i;
 
     if (STDL_Init(STDL_INIT_VIDEO | STDL_INIT_AUDIO) < 0) {
-        fprintf(stderr, "STREGONE: %s\n", STDL_GetError());
+        fprintf(stderr, "SIMON: %s\n", STDL_GetError());
         return false;
     }
     /* the keys' characters, which STDL leaves out unless asked: a save
@@ -184,7 +184,7 @@ bool sys_init(void)
     screen = STDL_SetVideoMode(320, 200, 8, STDL_TRIPLEBUF);
     if (screen == NULL) {
         STDL_Quit();
-        fprintf(stderr, "STREGONE: video: %s\n", STDL_GetError());
+        fprintf(stderr, "SIMON: video: %s\n", STDL_GetError());
         return false;
     }
     pages = (screen->flags & STDL_TRIPLEBUF) ? 3 : 2;
@@ -203,7 +203,7 @@ bool sys_init(void)
     shown = (byte *)calloc(200, 320);
     if (shadow == NULL || shown == NULL) {
         STDL_Quit();
-        fprintf(stderr, "STREGONE: out of memory for the screen\n");
+        fprintf(stderr, "SIMON: out of memory for the screen\n");
         return false;
     }
     /* a trace (debug.c's debugN, to stdout) goes to a file: the console
@@ -220,7 +220,7 @@ bool sys_init(void)
     page = 0;
     mouse_x = 160;
     mouse_y = 100;
-    sys_log("STREGONE: %d planes, %d pages", deep ? 8 : 4, pages);
+    sys_log("SIMON: %d planes, %d pages", deep ? 8 : 4, pages);
     sys_sound_init();
     return true;
 }
@@ -780,7 +780,7 @@ static void set_split(bool on)
 {
     if (on) {
         if (STDL_OpenSplit(QUANT_SPLIT) < 0) {
-            sys_log("STREGONE: no split: %s", STDL_GetError());
+            sys_log("SIMON: no split: %s", STDL_GetError());
             split_refused = true;
             return;
         }
@@ -792,7 +792,7 @@ static void set_split(bool on)
     }
     split = on;
     if (config.profile > 1) {
-        sys_log("STREGONE:split %s", on ? "on" : "off");
+        sys_log("SIMON:split %s", on ? "on" : "off");
     }
 }
 
@@ -810,7 +810,7 @@ static void update_colours_st(const uint32 *groups)
                              colours_changed, groups[h], _screenSurface.pixels)) {
         case QUANT_REMAP:
             if (config.profile > 1) {
-                sys_log("STREGONE:remap %d chosen in %lu 38400ths, %s", h,
+                sys_log("SIMON:remap %d chosen in %lu 38400ths, %s", h,
                         (unsigned long)(STDL_GetHz38400() - t0), quant_why);
             }
             memcpy(map[h], quant[h].map, sizeof(map[h]));
@@ -830,7 +830,7 @@ static void update_colours_st(const uint32 *groups)
     if (remapped) {
         convert(counts);
         if (config.profile > 1) {
-            sys_log("STREGONE:remap converted at %lu 38400ths",
+            sys_log("SIMON:remap converted at %lu 38400ths",
                     (unsigned long)(STDL_GetHz38400() - t0));
         }
         /* the screen as it was, in new colours: nothing drawn */
@@ -862,7 +862,7 @@ static void __attribute__((noinline)) profile_log(uint32 now)
     uint32 remap = prof_remaps != 0 ? prof_remap_work * 125 / 48 / prof_remaps : 0;
     uint32 idle = prof_idle * 5 / 192;      /* milliseconds */
 
-    sys_log("STREGONE:profile %lus: %lu frames, work %lu.%02lums a frame "
+    sys_log("SIMON:profile %lus: %lu frames, work %lu.%02lums a frame "
             "(most %lu.%02lu), %lu of %lu groups marked a frame, timer %lu of %lu, "
             "%lu remaps of %lu.%02lums, idle %lums",
             (unsigned long)secs, (unsigned long)prof_frames,
@@ -1056,7 +1056,7 @@ void sys_show_cursor(bool show)
     /* the first time: the game can be played, which the tests wait for */
     if (show && !logged) {
         logged = true;
-        sys_log("STREGONE:pointer");
+        sys_log("SIMON:pointer");
     }
 }
 

@@ -334,7 +334,7 @@ int agos_init(void)
         _speechHeard = !cfg_speech_mute;
 
         /* English and German versions don't have full subtitles: AGOS's
-         * logic runs as for the speech alone, and STregone prints the
+         * logic runs as for the speech alone, and Simon prints the
          * text the game has for a line where the line is not heard */
         _subtitles = false;
         _speechText = cfg_subtitles || !sys_has_speech() || !_speechHeard;

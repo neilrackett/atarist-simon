@@ -1,6 +1,6 @@
 # Copyright (C) 2026 Neil Rackett
 # SPDX-License-Identifier: GPL-3.0-or-later
-# STregone: a Simon the Sorcerer engine for the Atari ST, TT and Falcon.
+# Simon: a Simon the Sorcerer engine for the Atari ST, TT and Falcon.
 #
 #   STCMD_NO_TTY=1 stcmd make   dist/SIMON.TOS, one program for every
 #                               machine (the default; the cross compiler is
@@ -14,7 +14,7 @@
 #   make test                   host: build.sh, then the intro run headless in
 #                               Hatari, with screenshots in tmp/runs
 #   make host                   host: the engine built for the host, headless
-#                               (build/host/stregone, tests/host), with ASan
+#                               (build/host/simon, tests/host), with ASan
 #   make hosttest               host: that build run through the game's first
 #                               125 seconds, seed 1, its trace in tmp/host
 #   make hostrooms              host: the first rooms played by
@@ -77,7 +77,7 @@ STDLA020 = $(STDL)/libstdl-arith020.o
 VERSION := $(shell git describe --always --dirty 2>/dev/null || echo unknown)
 $(GEN)/version.h: FORCE
 	@mkdir -p $(GEN)
-	@echo '#define STREGONE_VERSION "$(VERSION)"' > $@.tmp
+	@echo '#define SIMON_VERSION "$(VERSION)"' > $@.tmp
 	@cmp -s $@.tmp $@ || mv $@.tmp $@
 	@rm -f $@.tmp
 
@@ -131,7 +131,7 @@ HOSTCFLAGS  = -std=gnu99 -g -O1 -Wall -Wextra -Wno-unused-parameter \
 HOSTSRCS    = $(filter-out src/main.c src/sys_atari.c src/sys_sound.c,$(SRCS)) \
               $(wildcard tests/host/*.c)
 HOSTOBJS    = $(patsubst %.c,$(BUILD)/host/%.o,$(HOSTSRCS))
-HOSTPROG    = $(BUILD)/host/stregone
+HOSTPROG    = $(BUILD)/host/simon
 
 host: $(HOSTPROG)
 

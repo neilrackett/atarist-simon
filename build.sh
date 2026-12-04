@@ -4,7 +4,7 @@
 
 # build.sh [SRC...]
 #
-# Builds STregone into dist, the folder to copy to the Atari:
+# Builds Simon into dist, the folder to copy to the Atari:
 # SIMON.TOS and, in its DATA folder, the game's files.
 #
 #   1. Fetches STDL (extern/stdl, a submodule) if this clone lacks it.

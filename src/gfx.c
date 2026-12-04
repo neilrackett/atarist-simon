@@ -462,7 +462,7 @@ byte *convertAmigaImage(VC10_state *state, bool compressed)
 
 /* --- the Amiga's pictures, kept converted ---------------------------------
  *
- * STregone's own: AGOS converts each picture every time it is drawn, and
+ * Simon's own: AGOS converts each picture every time it is drawn, and
  * a room redraws its sprites every frame, which on an ST took most of
  * one. Here a picture is converted (and flipped, where it is drawn so)
  * once, into a ring of pictures, and found there by where its planes
@@ -701,7 +701,7 @@ void drawImage_init(int16 image, uint16 palette, int16 x, int16 y, uint16 flags)
     if (height == 0 || width == 0)
         return;
 
-    /* AGOS dumps the bitmap here for kDebugImageDump; STregone does not */
+    /* AGOS dumps the bitmap here for kDebugImageDump; Simon does not */
 
     state.width = state.draw_width = width;     /* cl */
     state.height = state.draw_height = height;  /* ch */

@@ -1,6 +1,6 @@
-# Testing STregone
+# Testing Simon
 
-STregone is tested in [Hatari](https://www.hatari-emu.org), headless, by
+Simon is tested in [Hatari](https://www.hatari-emu.org), headless, by
 scripts in `tests/`, on the machines it is for: an ST and a Falcon with
 4MB, the least it needs, and a TT with 2MB of ST-RAM and 4MB of TT-RAM,
 as real ones are often fitted. On a TT the program and its heap go in
@@ -25,7 +25,7 @@ Each run starts `dist/SIMON.TOS` with `dist` as the drive, through
 STDL's driver (`extern/stdl/tests/hatari/run.sh`), fast-forwarded
 (`FF=off` for real time). Its console's log (`console.txt`), the program's own
 `SIMON.LOG` (`log.txt`) and the screenshots go to
-`tmp/runs/NAME-MACHINE`, and each machine's lines from STREGONE are shown
+`tmp/runs/NAME-MACHINE`, and each machine's lines from SIMON are shown
 with whether it passed.
 
 ## Writing a script
@@ -68,7 +68,7 @@ default), `megaste`, `tt` or `falcon`, and `MONITOR=rgb` or `vga`.
 program write a line to `SIMON.LOG` every 10 seconds:
 
 ```
-STREGONE:profile 10s: 64 frames, work 38.95ms a frame (most 153.95), 34 of 97 groups marked a frame, timer 128 of 201, 0 remaps of 0.00ms, idle 0ms
+SIMON:profile 10s: 64 frames, work 38.95ms a frame (most 153.95), 34 of 97 groups marked a frame, timer 128 of 201, 0 remaps of 0.00ms, idle 0ms
 ```
 
 The frames shown; the presenter's work a frame, and its most (all but
@@ -80,7 +80,7 @@ for each choice. On a machine with DMA sound, a second line counts what
 the mixer mixed in those seconds:
 
 ```
-STREGONE:sound: 34870 samples of speech, 32752 of effects, 0 late, 0 starved
+SIMON:sound: 34870 samples of speech, 32752 of effects, 0 late, 0 starved
 ```
 
 `late` counts the blanks that found the DMA past what was mixed, and
@@ -111,11 +111,11 @@ is checked against ScummVM, and a quicker way than any emulator to see
 a picture. It reads the game's files from `dist/DATA` (`make data`).
 
 ```
-make host                                  # build/host/stregone
+make host                                  # build/host/simon
 make hosttest                              # 125 seconds, seed 1, the trace in tmp/host/trace.txt
 make hostrooms                             # the first rooms played, pictures in tmp/host/rooms
-build/host/stregone -n 30000 -d 250        # a picture every quarter second, in tmp/host
-build/host/stregone -q -n 30000 -d 250     # the same in an ST's 16 colours
+build/host/simon -n 30000 -d 250        # a picture every quarter second, in tmp/host
+build/host/simon -q -n 30000 -d 250     # the same in an ST's 16 colours
 ```
 
 Time there is virtual: it moves only when the engine waits, so a run

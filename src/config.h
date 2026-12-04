@@ -5,8 +5,8 @@
 
 /* config.h: SIMON.CFG's settings (config.c reads them) */
 
-#ifndef STREGONE_CONFIG_H
-#define STREGONE_CONFIG_H
+#ifndef SIMON_CONFIG_H
+#define SIMON_CONFIG_H
 
 typedef struct {
     long profile;   /* 1: a line to SIMON.LOG each 10 seconds of what
@@ -28,4 +28,4 @@ extern Config config;
  * file; BAD gets the first line or name it did not know, or "" */
 int config_read(const char *path, char *bad, int badlen);
 
-#endif /* STREGONE_CONFIG_H */
+#endif /* SIMON_CONFIG_H */

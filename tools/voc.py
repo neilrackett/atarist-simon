@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
 voc.py: the game's sound effects and speech, from its Creative Voice
-files to what STregone plays on the DMA sound of an STE, a TT or a
+files to what Simon plays on the DMA sound of an STE, a TT or a
 Falcon: signed 8-bit mono at 12,517Hz, a rate all three have. Used by
 convert.py; docs/data-format.md has the files it writes.
 

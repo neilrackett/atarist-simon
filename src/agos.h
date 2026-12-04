@@ -26,8 +26,8 @@
  * initState() (agos.c) sets AGOS's starting values.
  */
 
-#ifndef STREGONE_AGOS_H
-#define STREGONE_AGOS_H
+#ifndef SIMON_AGOS_H
+#define SIMON_AGOS_H
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -632,7 +632,7 @@ G bool _copyProtection;
 G bool _pause;
 G bool _speech;
 G bool _subtitles;
-/* STregone's: whether speech is heard where the machine has DMA sound
+/* Simon's: whether speech is heard where the machine has DMA sound
  * (_speech stays on, as the English CD's scripts wait for the speech),
  * and whether the text the game has for a line is printed with it,
  * which AGOS's _subtitles, off for the English CD, never does */
@@ -1485,4 +1485,4 @@ static inline void VC10_state_clear(VC10_state *s)
     memset(s, 0, offsetof(VC10_state, depack_dest));
 }
 
-#endif /* STREGONE_AGOS_H */
+#endif /* SIMON_AGOS_H */

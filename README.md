@@ -1,6 +1,6 @@
-# STregone
+# Simon
 
-<img src="./docs/images/stregone.png" alt="Simon's room, the first in the game, on an Atari ST in 16 colours and 16 more for the panel below it, and in 256 on a TT" width="1296" height="400"/>
+<img src="./docs/images/simon.png" alt="Simon's room, the first in the game, on an Atari ST in 16 colours and 16 more for the panel below it, and in 256 on a TT" width="1296" height="400"/>
 
 Simon the Sorcerer engine for the Atari ST, TT & Falcon, by [Neil Rackett](https://neilrackett.com/atarist)
 
@@ -8,8 +8,8 @@ Simon the Sorcerer engine for the Atari ST, TT & Falcon, by [Neil Rackett](https
 
 Simon the Sorcerer, the 1993 point-and-click adventure, on an Atari ST!
 
-STregone (from _stregone_, streh-GOH-neh, Italian for sorcerer) is an engine of its own
-for Simon the Sorcerer, written in C for the Atari ST family. It plays the
+Simon is an engine of its own for Simon the Sorcerer, written in C for
+the Atari ST family. It plays the
 game's own data, from the DOS CD version or the Amiga's floppy disks, on
 any ST with 4MB of RAM:
 
@@ -25,9 +25,9 @@ cannot be followed there. The Amiga's version has every line's text, in
 32 colours, and its own music on the YM2149, but no speech.
 
 ScummVM already plays it on a TT or a Falcon, but needs 16MB or more to
-do so. STregone is built for the machines the game could have come out on.
+do so. Simon is built for the machines the game could have come out on.
 
-**Work in progress.** So far STregone plays the intro and reaches the
+**Work in progress.** So far Simon plays the intro and reaches the
 first room, in 16 colours on an ST and 256 on a TT or a Falcon, with its
 music, speech and sound effects, and saves and loads the game; the
 Amiga's version plays as far as its first rooms too. It is not yet
@@ -40,7 +40,7 @@ machine. [AGENTS.md](AGENTS.md) has the design and what is still to do.
 
 ## Run
 
-STregone plays the game's own data, which isn't included here. You need
+Simon plays the game's own data, which isn't included here. You need
 the DOS CD version of Simon the Sorcerer, or the Amiga's (OCS, on nine
 disks, as disk images), and Python 3 to convert its files on your
 computer.
@@ -117,7 +117,7 @@ try it first, `make play` plays it in [Hatari](https://www.hatari-emu.org).
 - [Simon the Sorcerer](https://en.wikipedia.org/wiki/Simon_the_Sorcerer)
   (1993) by Adventure Soft, whose data it plays
 
-STregone is not affiliated with or endorsed by the owners of Simon the
+Simon is not affiliated with or endorsed by the owners of Simon the
 Sorcerer, whose name and content are the copyright and trademarks of their
 respective owners. No game data is included: it plays the data from your
 own CD or disks.

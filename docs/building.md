@@ -1,8 +1,8 @@
-# Building STregone
+# Building Simon
 
 ## The game's files
 
-STregone plays two versions of Simon the Sorcerer, in English: the DOS
+Simon plays two versions of Simon the Sorcerer, in English: the DOS
 CD, and the Amiga's for the OCS on nine floppy disks. It checks that the
 files are one of them before using them, and either will do; with both,
 `SIMON.CFG` chooses.
@@ -26,7 +26,7 @@ The CD's other files (the installer, the setup program, the drivers) are
 not needed. `tmp/` is ignored by Git: nothing of the game is committed.
 
 `tools/convert.py tmp/Simon1 dist/DATA` (or `make data`) compares the
-files with the version STregone plays, as ScummVM identifies it (the MD5
+files with the version Simon plays, as ScummVM identifies it (the MD5
 of each file's first 5000 bytes), then by size and SHA-256, and copies the
 ones the engine reads as they are into `dist/DATA/DOSCD`. It needs only
 Python 3. It then converts the sound effects and the speech to signed
@@ -55,7 +55,7 @@ effects, as ScummVM plays it.
 A set of disks may carry a file twice. Where the two copies differ, the
 converter keeps the original: some sets have a `TABLES05` patched past
 the game's copy protection on one disk, and the original on another.
-STregone passes the protection as ScummVM does, with either.
+Simon passes the protection as ScummVM does, with either.
 
 The release's `tools.zip` is the same converter, `convert.py` and its
 modules with STDL's `stdlconv.py` beside them, for a player who has not

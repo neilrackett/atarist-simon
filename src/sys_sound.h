@@ -6,8 +6,8 @@
 /* sys_sound.h: the Atari's sound (sys_sound.c), as sys_atari.c starts,
  * ends and serves it; the engine's calls are in sys.h */
 
-#ifndef STREGONE_SYS_SOUND_H
-#define STREGONE_SYS_SOUND_H
+#ifndef SIMON_SYS_SOUND_H
+#define SIMON_SYS_SOUND_H
 
 /* after STDL_Init, and before STDL_Quit */
 void sys_sound_init(void);
@@ -20,4 +20,4 @@ void sys_sound_service(void);
 /* the profile's line: what the mixer mixed since the last */
 void sys_sound_profile(void);
 
-#endif /* STREGONE_SYS_SOUND_H */
+#endif /* SIMON_SYS_SOUND_H */

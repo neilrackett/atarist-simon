@@ -5,8 +5,8 @@
 
 /* stream.h: where stream.c finds the files (agos.h has its calls) */
 
-#ifndef STREGONE_STREAM_H
-#define STREGONE_STREAM_H
+#ifndef SIMON_STREAM_H
+#define SIMON_STREAM_H
 
 #include <stdbool.h>
 
@@ -20,4 +20,4 @@ extern const char *save_dir;
  * if it has, that folder is data_dir from then on */
 bool data_use(const char *folder, const char *name);
 
-#endif /* STREGONE_STREAM_H */
+#endif /* SIMON_STREAM_H */

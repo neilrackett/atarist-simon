@@ -91,8 +91,8 @@ jobs:
         # SIMON.CFG to change them) and the converter
         run: |
           gh release view latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
-            || gh release create latest --repo "$GITHUB_REPOSITORY" --title "STregone" \
-                 --notes "Rolling build of STregone, the Simon the Sorcerer engine for the Atari ST, TT and Falcon. No game data is included: tools.zip converts your own DOS CD's files or Amiga disks (docs/building.md)."
+            || gh release create latest --repo "$GITHUB_REPOSITORY" --title "Simon" \
+                 --notes "Rolling build of Simon, the Simon the Sorcerer engine for the Atari ST, TT and Falcon. No game data is included: tools.zip converts your own DOS CD's files or Amiga disks (docs/building.md)."
           gh release upload latest dist/SIMON.TOS SIMON.CFG.template tools.zip \
             --clobber --repo "$GITHUB_REPOSITORY"
 

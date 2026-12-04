@@ -26,8 +26,8 @@
  * No STDL here: the host tests it as it is.
  */
 
-#ifndef STREGONE_QUANT_H
-#define STREGONE_QUANT_H
+#ifndef SIMON_QUANT_H
+#define SIMON_QUANT_H
 
 #include "agos.h"
 
@@ -112,4 +112,4 @@ extern const char *quant_why;
 int quant_update(Quant *q, const byte *rgb, const byte *target, bool changed,
                  uint32 groups, const byte *pixels);
 
-#endif /* STREGONE_QUANT_H */
+#endif /* SIMON_QUANT_H */

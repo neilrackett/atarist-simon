@@ -5,8 +5,8 @@
 # there (SIMON1.001, beside the program, "Quick 1"), and Ctrl and 1
 # loads it back; a picture after each
 cfg seed = 1
-waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/SIMON.LOG
+waitfor SIMON:ready
+waitfile SIMON:started @DIST@/SIMON.LOG
 sleep 3
 keydown 0x01
 sleep 0.3
@@ -31,7 +31,7 @@ sleep 2
 keydown 0x01
 sleep 0.3
 keyup 0x01
-waitfile STREGONE:pointer @DIST@/SIMON.LOG
+waitfile SIMON:pointer @DIST@/SIMON.LOG
 sleep 3
 keydown 0x38
 keydown 0x02
@@ -48,5 +48,5 @@ keyup 0x02
 keyup 0x1d
 sleep 3
 shot
-expect STREGONE:ready
+expect SIMON:ready
 expectlog Successfully saved game in file

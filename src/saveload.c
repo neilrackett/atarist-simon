@@ -20,7 +20,7 @@
 
 #include "agos.h"
 
-/* GUI::MessageDialog and TimedMessageDialog: STregone has no dialog of
+/* GUI::MessageDialog and TimedMessageDialog: Simon has no dialog of
  * its own, so the message goes to the console */
 static void messageDialog(const char *msg)
 {

@@ -5,8 +5,8 @@
 
 /* host.h: the host's machine (sys_host.c) and its options (host_main.c) */
 
-#ifndef STREGONE_HOST_H
-#define STREGONE_HOST_H
+#ifndef SIMON_HOST_H
+#define SIMON_HOST_H
 
 #include "agos.h"
 
@@ -28,4 +28,4 @@ extern HostOptions host;
 void host_load_events(const char *path);
 void host_dump(const char *name);
 
-#endif /* STREGONE_HOST_H */
+#endif /* SIMON_HOST_H */

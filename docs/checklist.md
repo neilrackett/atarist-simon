@@ -1,7 +1,7 @@
 # Checklist for a real machine
 
 Hatari runs the tests ([Testing](testing.md)), but only a real machine
-says how STregone plays: its speed, its sound, and its hard disk. Each
+says how Simon plays: its speed, its sound, and its hard disk. Each
 release is tried on these, with the full `DATA` folder (speech and all):
 
 | Machine | Memory |
@@ -19,7 +19,7 @@ machine, with its TOS and its hard disk driver.
 
 - [ ] `SIMON.TOS` starts, printing its version, and `SIMON.LOG`
       says what it found: the screen's planes, the sound, and the
-      memory left once it has started (`STREGONE:started`)
+      memory left once it has started (`SIMON:started`)
 - [ ] The intro's pictures and fades: 16 colours on an ST or an STE, 256
       on a TT or a Falcon
 - [ ] The music plays from the start of the intro. Nobody has listened

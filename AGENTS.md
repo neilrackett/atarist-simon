@@ -1,6 +1,6 @@
-# Working on STregone
+# Working on Simon
 
-STregone is a Simon the Sorcerer engine for the Atari ST, TT and Falcon:
+Simon is a Simon the Sorcerer engine for the Atari ST, TT and Falcon:
 a small engine of its own, written in C, that plays the DOS CD version's
 own data on any ST with 4MB, in 16 colours on an ST and 256 on a TT or a
 Falcon, with its music on the YM2149 and its speech and sound effects on
@@ -46,7 +46,7 @@ things are.
   `Copyright (C) 2026 Neil Rackett` and
   `SPDX-License-Identifier: GPL-3.0-or-later` (C and `.S` in `/* */`,
   `.s` with `|`, the rest with `#`). Markdown files have no header.
-- **Code from ScummVM**: ScummVM is GPL-3.0-or-later, as STregone is.
+- **Code from ScummVM**: ScummVM is GPL-3.0-or-later, as Simon is.
   A file with code or tables translated from it says so under its
   copyright line: `Derived from ScummVM's AGOS engine (engines/agos),
   Copyright (C) the ScummVM Team, GPL-3.0-or-later`.
@@ -191,7 +191,7 @@ compare with ScummVM's.
   draws one (`convertAmigaImage`), and draws as 32 colours
   (`draw32ColorImage`): the room's at 0, the panel's own 32 at 208 below
   row 133, the text's at 192. That held an ST in Simon's room to 28% of
-  the game's speed in Hatari (56 of 201 ticks in 10 seconds). STregone
+  the game's speed in Hatari (56 of 201 ticks in 10 seconds). Simon
   keeps what it converted, flipped where it is drawn so, in a 256K ring
   (`amigaImage`), forgotten where the zone's memory is taken
   (`allocBlock`) or the text written (`renderStringAmiga`): 63%. And

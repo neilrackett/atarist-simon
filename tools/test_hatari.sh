@@ -94,7 +94,7 @@ for m in $MACHINES; do
     cp "$REPO/dist/SIMON.LOG" "$R/log.txt" 2>/dev/null
     find "$REPO/dist" -maxdepth 1 -iname 'simon1.[0-9][0-9][0-9]' -exec mv {} "$R/" \;
     rm -f "$REPO/dist/SIMON.CFG"
-    tr -d '\r' < "$R/console.txt" 2>/dev/null | grep 'STREGONE' | sed "s/^/$m: /"
+    tr -d '\r' < "$R/console.txt" 2>/dev/null | grep 'SIMON[ :]' | sed "s/^/$m: /"
     ok=1
     while IFS= read -r want; do
       [ -z "$want" ] && continue
@@ -104,7 +104,7 @@ for m in $MACHINES; do
       [ -z "$want" ] && continue
       grep -qF "$want" "$R/log.txt" 2>/dev/null || { echo "$m: missing \"$want\" in SIMON.LOG"; ok=0; }
     done <<< "$EXPECTLOGS"
-    grep 'STREGONE:\(started\|profile\)' "$R/log.txt" 2>/dev/null | sed "s/^/$m: /"
+    grep 'SIMON:\(started\|profile\)' "$R/log.txt" 2>/dev/null | sed "s/^/$m: /"
     if [ $ok = 1 ]; then echo "$m: pass ($R)"; else echo "$m: FAIL ($R)"; exit 1; fi
   ) || failed=1
 done

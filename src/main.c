@@ -4,12 +4,12 @@
  */
 
 /*
- * STregone's start on the Atari: the machine (sys_atari.c), then the
+ * Simon's start on the Atari: the machine (sys_atari.c), then the
  * engine as AGOS runs it (agos.c), then back to the desktop.
  *
  * Its console lines, said before the screen is taken and after it is
- * given back, are what the Hatari tests wait for: STREGONE:ready and
- * STREGONE:exit. Anything printed between would land on the picture,
+ * given back, are what the Hatari tests wait for: SIMON:ready and
+ * SIMON:exit. Anything printed between would land on the picture,
  * so warnings and the trace go to SIMON.LOG.
  *
  * SIMON.CFG, beside it, has its settings (config.h). Arguments, for
@@ -68,16 +68,16 @@ int main(int argc, char *argv[])
     setRandomSeed(config.seed != 0 ? (uint32)config.seed : (uint32)Random());
 
     free_memory(&st, &alt);
-    fprintf(stderr, "STREGONE %s\n", STREGONE_VERSION);
-    fprintf(stderr, "STREGONE: largest free block %ldK ST-RAM, %ldK alt-RAM\n", st, alt);
+    fprintf(stderr, "SIMON %s\n", SIMON_VERSION);
+    fprintf(stderr, "SIMON: largest free block %ldK ST-RAM, %ldK alt-RAM\n", st, alt);
     if (!chooseVersion(config.amiga != 0)) {
-        fprintf(stderr, "STREGONE: no game in DATA: tools/convert.py puts the "
+        fprintf(stderr, "SIMON: no game in DATA: tools/convert.py puts the "
                         "CD's files in DATA\\DOSCD, the Amiga's in DATA\\OCS\n");
         return 1;
     }
-    fprintf(stderr, "STREGONE: the %s version, from %s\n",
+    fprintf(stderr, "SIMON: the %s version, from %s\n",
             getPlatform() == kPlatformAmiga ? "Amiga's" : "DOS CD's", data_dir);
-    fprintf(stderr, "STREGONE:ready\n");
+    fprintf(stderr, "SIMON:ready\n");
     if (!sys_init()) {
         return 1;
     }
@@ -90,10 +90,10 @@ int main(int argc, char *argv[])
         sys_log("SIMON.CFG: \"%s\" is not a setting", bad);
     }
     free_memory(&st, &alt);
-    sys_log("STREGONE:started, largest free block %ldK ST-RAM, %ldK alt-RAM", st, alt);
+    sys_log("SIMON:started, largest free block %ldK ST-RAM, %ldK alt-RAM", st, alt);
     agos_go();
     agos_quit();
     sys_quit();
-    fprintf(stderr, "STREGONE:exit\n");
+    fprintf(stderr, "SIMON:exit\n");
     return 0;
 }

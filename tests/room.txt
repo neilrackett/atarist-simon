@@ -6,8 +6,8 @@
 # frames' cost in SIMON.LOG
 cfg profile = 2
 cfg seed = 1
-waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/SIMON.LOG
+waitfor SIMON:ready
+waitfile SIMON:started @DIST@/SIMON.LOG
 sleep 3
 keydown 0x01
 sleep 0.3
@@ -32,10 +32,10 @@ sleep 2
 keydown 0x01
 sleep 0.3
 keyup 0x01
-waitfile STREGONE:pointer @DIST@/SIMON.LOG
-sleep 3
-shot
+waitfile SIMON:pointer @DIST@/SIMON.LOG
 sleep 3
 shot
-expect STREGONE:ready
-expectlog STREGONE:pointer
+sleep 3
+shot
+expect SIMON:ready
+expectlog SIMON:pointer

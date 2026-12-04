@@ -1,4 +1,4 @@
-# SIMON.CFG: STregone's settings. Copy this file beside SIMON.TOS
+# SIMON.CFG: Simon's settings. Copy this file beside SIMON.TOS
 # as SIMON.CFG and change what you need; a setting left out keeps
 # its default, shown here. A line is "name = value", and # starts a
 # comment.

@@ -8,8 +8,8 @@
  * of the STE's 4096 colours, 0xRGB: L* times 2, a* + 128, b* + 128.
  */
 
-#ifndef STREGONE_LAB_H
-#define STREGONE_LAB_H
+#ifndef SIMON_LAB_H
+#define SIMON_LAB_H
 
 static const byte lab4096[4096][3] = {
     {0,128,128},{1,131,121},{2,135,109},{4,143,98},{8,154,88},{12,163,80},{17,168,73},{23,173,67},
@@ -526,4 +526,4 @@ static const byte lab4096[4096][3] = {
     {196,112,184},{196,114,177},{197,116,169},{197,118,161},{198,120,152},{198,122,144},{199,125,136},{200,128,128},
 };
 
-#endif /* STREGONE_LAB_H */
+#endif /* SIMON_LAB_H */
