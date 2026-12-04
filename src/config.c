@@ -51,6 +51,7 @@ static const struct {
     { "sfx_volume",   &config.sfx_volume   },
     { "speech",       &config.speech       },
     { "subtitles",    &config.subtitles    },
+    { "amiga",        &config.amiga        },
 };
 
 int config_read(const char *path, char *bad, int badlen)

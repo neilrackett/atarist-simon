@@ -24,6 +24,7 @@
  *               sprites shown and an ST's choice), for measuring it
  *     -m        report screen writes the engine left unmarked
  *     -S        pretend to have DMA sound: effects, and speech heard
+ *     -a        the Amiga's version (dist/DATA/OCS), not the CD's
  *     -E -P -A  trace events, palette changes, sound
  */
 
@@ -38,13 +39,14 @@
 static void usage(void)
 {
     fprintf(stderr, "usage: stregone [-t] [-v] [-V] [-s SEED] [-n MS] [-e FILE] "
-                    "[-d MS] [-o DIR] [-q] [-i] [-m] [-S] [-E] [-P] [-A]\n");
+                    "[-d MS] [-o DIR] [-q] [-i] [-m] [-S] [-a] [-E] [-P] [-A]\n");
     exit(2);
 }
 
 int main(int argc, char *argv[])
 {
     int i;
+    bool amiga = false;
 
     host.out_dir = "tmp/host";
     for (i = 1; i < argc; i++) {
@@ -65,6 +67,8 @@ int main(int argc, char *argv[])
             host.check_marks = true;
         } else if (strcmp(a, "-S") == 0) {
             host.samples = true;
+        } else if (strcmp(a, "-a") == 0) {
+            amiga = true;
         } else if (strcmp(a, "-E") == 0) {
             host.trace_events = true;
         } else if (strcmp(a, "-P") == 0) {
@@ -93,6 +97,11 @@ int main(int argc, char *argv[])
         }
     }
 
+    if (!chooseVersion(amiga) || (amiga && getPlatform() != kPlatformAmiga)) {
+        fprintf(stderr, "stregone: no %s in dist/DATA (make data)\n",
+                amiga ? "Amiga version" : "game");
+        return 1;
+    }
     if (!sys_init()) {
         return 1;
     }

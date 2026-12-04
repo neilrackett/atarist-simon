@@ -63,3 +63,18 @@ machine, with its TOS and its hard disk driver.
       its list
 - [ ] Quit, from the postcard, returns to the desktop, with its colours
       and the sound as they were
+
+## The Amiga's version
+
+With the Amiga's files in `DATA\OCS` (and `amiga = 1` in `SIMON.CFG`
+where `DATA\DOSCD` is there too):
+
+- [ ] `SIMON.LOG` names the Amiga's version, from `DATA\OCS\`
+- [ ] The intro's pictures in the Amiga's colours, every line's text
+      shown, and its own music on the YM2149, not the CD's
+- [ ] Esc skips the intro to Simon's room, with no copy protection's
+      question: it is passed, as ScummVM passes it
+- [ ] The panel's verbs in the Amiga's script, purple, and its icons;
+      on an ST or an STE in colours of their own below the room
+- [ ] Simon's room at the game's speed: the log's `timer` near 200 of
+      200

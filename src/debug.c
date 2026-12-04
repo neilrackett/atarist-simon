@@ -370,6 +370,13 @@ const byte *dumpOpcode(const byte *p)
     }
 
     st = s = simon1talkie_opcodeNameTable[opcode];
+    /* the floppy's (simon1dos_opcodeNameTable): the same, but that 67
+     * and 162 have no speech's number */
+    if (!(getFeatures() & GF_TALKIE) && opcode == 67) {
+        st = s = "BT|SET_LONG_TEXT";
+    } else if (!(getFeatures() & GF_TALKIE) && opcode == 162) {
+        st = s = "BBT|PRINT_STR";
+    }
 
     if (s == NULL) {
         error("dumpOpcode: INVALID OPCODE %d", opcode);

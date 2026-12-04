@@ -8,8 +8,8 @@
 
 /*
  * icons.c: the inventory's icons, their boxes and the arrows that
- * scroll them, for Simon 1 on DOS. From icons.cpp, and tidyIconArray
- * from charset.cpp.
+ * scroll them, for Simon 1 on DOS and on the Amiga, whose icons are in
+ * planes. From icons.cpp, and tidyIconArray from charset.cpp.
  *
  * An icon is drawn straight onto the screen, as AGOS draws it, and the
  * box it was drawn in is marked for the machine to show.
@@ -59,6 +59,61 @@ void loadIconData(void)
 
     memcpy(_iconFilePtr, src, 43 * 336);
     unfreezeBottom();
+}
+
+/* An Amiga icon: run-length triples of bytes (a byte n, then n+1
+ * triples, or 257-n copies of the one after it), which unpack to four
+ * planes of HEIGHT*2 rows, each row 3 bytes (24 pixels, the leftmost
+ * the top bit); 0 is transparent and the rest go in the bank base.
+ * AGOS's own unpacks to a buffer it allocates each time; here it is a
+ * static one, as Simon 1's icons are all 24 by 12. */
+static void decompressIconPlanar(byte *dst, const byte *src, uint width, uint height, byte base, uint pitch)
+{
+    static byte icon_pln[24 * 12];
+    const byte *i;
+    byte *o, *srcPtr;
+    byte x, y;
+
+    assert_bounds(width * height <= sizeof(icon_pln), __FILE__, __LINE__);
+
+    /* Decode RLE planar icon data */
+    i = src;
+    o = icon_pln;
+    while (o < &icon_pln[width * height]) {
+        x = *i++;
+        if (x < 128) {
+            do {
+                *o++ = *i++;
+                *o++ = *i++;
+                *o++ = *i++;
+            } while (x-- > 0);
+        } else {
+            x = 256 - x;
+            do {
+                *o++ = i[0];
+                *o++ = i[1];
+                *o++ = i[2];
+            } while (x-- > 0);
+            i += 3;
+        }
+    }
+    srcPtr = icon_pln;
+
+    /* Translate planar data to chunky (very slow method) */
+    for (y = 0; y < height * 2; y++) {
+        for (x = 0; x < width; x++) {
+            byte bit = 1 << (7 - (x & 7));
+            uint col = x >> 3;
+            byte pixel =
+                  (srcPtr[((height * 0 + y) * 3) + col] & bit ? 1 : 0)
+                | (srcPtr[((height * 2 + y) * 3) + col] & bit ? 2 : 0)
+                | (srcPtr[((height * 4 + y) * 3) + col] & bit ? 4 : 0)
+                | (srcPtr[((height * 6 + y) * 3) + col] & bit ? 8 : 0);
+            if (pixel)
+                dst[x] = pixel | base;
+        }
+        dst += pitch;
+    }
 }
 
 /* A run-length icon, two pixels a byte, drawn down each column in turn;
@@ -147,9 +202,17 @@ void drawIcon(WindowBlock *window, uint icon, uint x, uint y)
     dst += (x + window->x) * 8;
     dst += (uint16)(y * 25 + window->y) * (uint16)screen->pitch;
 
-    src = _iconFilePtr;
-    src += read_le16(src + icon * 2);
-    decompressIcon(dst, src, 24, 12, 224, screen->pitch);
+    if (getPlatform() == kPlatformAmiga) {
+        uint8 color = (getFeatures() & GF_32COLOR) ? 224 : 240;
+
+        src = _iconFilePtr;
+        src += read_be32(src + icon * 4);
+        decompressIconPlanar(dst, src, 24, 12, color, screen->pitch);
+    } else {
+        src = _iconFilePtr;
+        src += read_le16(src + icon * 2);
+        decompressIcon(dst, src, 24, 12, 224, screen->pitch);
+    }
 
     dirtyRect.left = (int16)((x + window->x) * 8);
     dirtyRect.top = (int16)(y * 25 + window->y);
@@ -269,7 +332,7 @@ uint setupIconHitArea(WindowBlock *window, uint num, uint x, uint y, Item *itemP
 }
 
 /* AGOSEngine_Simon1::addArrows: the two boxes, and the arrows drawn
- * from zone 1's image 1 in bank 14 */
+ * from zone 1's image 1 in bank 14 (15 on the Amiga) */
 void addArrows(WindowBlock *window, uint8 num)
 {
     HitArea *ha;
@@ -309,7 +372,7 @@ void addArrows(WindowBlock *window, uint8 num)
     vpe = &_vgaBufferPointers[1];
     curVgaFile2Orig = _curVgaFile2;
     windowNumOrig = _windowNum;
-    palette = 14;
+    palette = (getPlatform() == kPlatformAmiga) ? 15 : 14;
 
     _windowNum = 0;
     _curVgaFile2 = vpe->vgaFile2;

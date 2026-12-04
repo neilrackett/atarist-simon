@@ -25,6 +25,7 @@
 
 #include "agos.h"
 #include "config.h"
+#include "stream.h"
 #include "sys.h"
 #include "version.h"
 
@@ -69,6 +70,13 @@ int main(int argc, char *argv[])
     free_memory(&st, &alt);
     fprintf(stderr, "STREGONE %s\n", STREGONE_VERSION);
     fprintf(stderr, "STREGONE: largest free block %ldK ST-RAM, %ldK alt-RAM\n", st, alt);
+    if (!chooseVersion(config.amiga != 0)) {
+        fprintf(stderr, "STREGONE: no game in DATA: tools/convert.py puts the "
+                        "CD's files in DATA\\DOSCD, the Amiga's in DATA\\OCS\n");
+        return 1;
+    }
+    fprintf(stderr, "STREGONE: the %s version, from %s\n",
+            getPlatform() == kPlatformAmiga ? "Amiga's" : "DOS CD's", data_dir);
     fprintf(stderr, "STREGONE:ready\n");
     if (!sys_init()) {
         return 1;

@@ -7,12 +7,13 @@
  */
 
 /*
- * sound.c: music, effects and speech, for Simon 1's DOS CD. From
- * res_snd.cpp, with sound.cpp's Sound class and midi.cpp's MidiPlayer
- * as the snd_* calls, over the machine's (sys.h).
+ * sound.c: music, effects and speech, for Simon 1's DOS CD, and the
+ * Amiga's music. From res_snd.cpp, with sound.cpp's Sound class and
+ * midi.cpp's MidiPlayer as the snd_* calls, over the machine's (sys.h).
  *
- * The music is the GME's 35 GMF tracks, each converted to a file of its
- * own and played by number on the YM2149. The effects are EFFECTS.VOC's
+ * The music is the GME's 35 GMF tracks, or the Amiga's tunes, each
+ * converted to a file of its own and played by number on the YM2149.
+ * The Amiga's floppy has no effects or speech. The effects are EFFECTS.VOC's
  * clips, converted, and played by number where the machine has DMA
  * sound. The speech is SIMON.VOC's, converted, and found through
  * SPEECH.IDX; it is played on every machine, heard where it can be and
@@ -75,7 +76,9 @@ void snd_playVoice(uint sound)
 
 void snd_playEffects(uint sound)
 {
-    if (!sys_has_samples()) {
+    /* the Amiga's floppy has no effects file: AGOS's _effects is NULL
+     * there, and its zones have no sound files of their own either */
+    if (!sys_has_samples() || !(getFeatures() & GF_TALKIE)) {
         return;
     }
 
@@ -222,10 +225,22 @@ void skipSpeech(void)
     }
 }
 
-/* AGOSEngine_Simon1::playMusic, for the DOS CD */
+/* AGOSEngine_Simon1::playMusic, for the DOS CD and the Amiga */
 void playMusic(uint16 music, uint16 track)
 {
     stopMusic();
+
+    if (getPlatform() == kPlatformAmiga) {
+        /* AGOS plays the Amiga's own tune here (playModule): "%dtune",
+         * a ProTracker module, which its player loops for ever. Here
+         * each is converted for the YM2149 (tools/mod2smf.py) to a file
+         * of its own, played by the same number as the CD's tracks. */
+        sys_music_play(music, true);
+        if (musicPaused || _musicMuted) {
+            sys_music_pause(true);
+        }
+        return;
+    }
 
     if (music == 35) {
         /* WORKAROUND: For a script bug in the CD versions

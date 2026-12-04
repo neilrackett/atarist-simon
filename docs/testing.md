@@ -55,6 +55,8 @@ A script is the driver's commands, one a line, with `#` comments:
 | `room` | Esc skips the intro to the first room, Simon's, where the game shows the pointer; two pictures of it, and the frames' cost in `SIMON.LOG` |
 | `sound` | the intro at its own speed, its sound recorded to `sound.wav` for 60 seconds: music on every machine, and on an STE, a TT or a Falcon effects and speech, which `SIMON.LOG` counts (below) |
 | `save` | Esc to the first room, then Alt and 1 saves the game and Ctrl and 1 loads it; the save is kept in the run's folder |
+| `amiga` | the Amiga's version (`DATA/OCS`), chosen by `amiga = 1` in `SIMON.CFG`: two pictures of the intro, then Esc to Simon's room and two of it, with the frames' cost in `SIMON.LOG` |
+| `amigamusic` | the Amiga's version's intro at its own speed, its music, tune 7, recorded to `sound.wav` for 60 seconds |
 | `profile` | Hatari's profile of the first room (below); not one of the tests |
 
 `make play` plays the build in a window instead: `MACHINE=st`, `ste` (the
@@ -141,6 +143,7 @@ a grid of points with `move` and `dump`, and compare the sentence line
 | `-i` | beside each picture, what it was made of: `NAME.idx` (its logical colours, a byte a pixel, then the 256 colours) and `NAME.txt` (the sprites shown, with their zones and banks, and with `-q` each half's slots and every colour's slot and weight) |
 | `-m` | reports any screen write the engine did not mark |
 | `-S` | pretends to have DMA sound: effects, and the speech heard; it is timed by its length in `SPEECH.IDX` either way |
+| `-a` | plays the Amiga's version, from `dist/DATA/OCS`; the CD's is played otherwise, or the Amiga's where there is no CD's. `tests/host/rooms.txt` plays its first rooms too, as its rooms and its panel are where the CD's are |
 | `-E`, `-P`, `-A` | traces events, palette changes and sound |
 
 ### Against ScummVM

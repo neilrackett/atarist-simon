@@ -71,4 +71,4 @@ jobs:
         # convert.py and its modules, and STDL's stdlconv, as build.sh
         # runs them (python3 -I); converting needs the game's files
         run: |
-          python3 -I -c 'import sys; sys.path.insert(0, "tools"); import convert, gmf; gmf.stdlconv()'
+          python3 -I -c 'import sys; sys.path.insert(0, "tools"); import convert, amiga, gmf, mod2smf; gmf.stdlconv()'

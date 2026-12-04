@@ -1,11 +1,12 @@
 # STregone's data
 
 What `tools/convert.py` puts in `dist/DATA`, from the game's own files
-in `tmp/Simon1` ([Building](building.md)). Every word and long is
-big-endian, as a 68000 reads them; the engine reads them a byte at a
-time all the same.
+([Building](building.md)): the DOS CD's, from `tmp/Simon1`, in
+`DATA/DOSCD`, and the Amiga's, from its disks in `tmp/amiga`, in
+`DATA/OCS`. Every word and long is big-endian, as a 68000 reads them;
+the engine reads them a byte at a time all the same.
 
-## Copied as they are
+## The DOS CD's, copied as they are
 
 | File | What the engine reads in it |
 | --- | --- |
@@ -69,3 +70,47 @@ no `SPEECHn.DAT`. The engine times each line by its length where the
 speech is not heard (a plain ST, or speech turned off), as the game's
 scripts wait for their speech to end. The CD has text for few of its
 lines (Simon's replies), so there the other characters' are lost.
+
+## The Amiga's
+
+The OCS floppy version keeps each zone's script and pictures in files
+of their own, crunched on its disks. The converter reads the nine disk
+images (`tools/amiga.py`: the Amiga's Original or Fast File System,
+each block's checksum checked) and writes:
+
+| File | From | What the engine reads in it |
+| --- | --- | --- |
+| `GAMEPC` | `gameamiga` | the items, their text and the scripts |
+| `ICON.DAT` | `icon.pkd`, not crunched | the inventory's icons: a long offset to each, then four planes of 24 by 24, run-length packed |
+| `TBLLIST`, `STRIPPED.TXT` | the same | as the CD's |
+| `TABLES01`-`TABLES29` | the same | the tables, a file each |
+| `TEXT02`-`TEXT29` | the same | the text, a file each |
+| `NNNT.VGA` | `NNNT.pkd`, unpacked | zone `NNN`'s scripts and palettes (`T` 1) or pictures (`T` 2), as the GME's are; `0112.VGA` and `0119.VGA` are the beard's |
+
+A crunched file is read backwards, a bit at a time, from its end, whose
+last long is its size unpacked (ScummVM's `decrunchFile`). The pictures
+are in the Amiga's planes: five for the room and the sprites, the 32
+colours of `vc22`'s palette (and the panel's own 32, at 208), and four
+for the text; each plane is packed on its own, a byte n then n+1 copies
+of a word or -n words as they are. The engine makes them a byte a pixel
+as it draws them (`convertAmigaImage`), and keeps what it made.
+
+The tunes, `NNtune`, are crunched ProTracker modules: 32 of them, 0 to
+33 without 9 and 13, which AGOS plays by number (`playModule`). The
+converter unpacks each and writes it as `MUSnn.STM`, as the CD's tracks
+are written, 434K in all (33K at most). It goes through a MIDI file on
+the way (`tools/mod2smf.py`, from the Atari ST port of REminiscence):
+each row's period a note, the volume (a sample's own, and effect C's)
+the note's loudness, and a sample that does not loop a note that ends
+when the sample would have played out. The samples' names say what
+they are, and so what kind of part each note is for STDL's converter,
+which shares out the three voices: a drum (`BDrum`, `SnareDrum`,
+`HiHatCl`) a noise or a falling tone, a whole chord in one sample
+(`Organ_Maj_Root`, `String49_Min_1st_RBass`) a pad, a bass a bass, the
+rest a melody. Every tune plays on three of a module's four channels, as the YM2149
+has three voices.
+The two sound effects in it (`DRAGONBREATH`, `DoorCreak`) are left
+out. Each loops from its start, as ScummVM's player wraps at the end
+of the order list. `tools/mod2smf.py IN.mod OUT.mid --verbose` writes
+a module (unpacked) as a MIDI file, to listen to on the computer, and
+lists what it took each sample for.

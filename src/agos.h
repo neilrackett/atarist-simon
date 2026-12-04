@@ -8,7 +8,9 @@
 
 /*
  * agos.h: the engine's types, state and functions, for Simon the
- * Sorcerer's DOS CD talkie only (ScummVM's GType_SIMON1 with GF_TALKIE).
+ * Sorcerer's DOS CD talkie (ScummVM's GType_SIMON1 with GF_TALKIE) and
+ * its Amiga floppy for the OCS (GF_OLD_BUNDLE, GF_32COLOR, GF_PLANAR
+ * and GF_CRUNCHED, which tools/convert.py undoes).
  *
  * AGOS is one C++ class with a member for every piece of state and a
  * method for everything it does. Here each member is a global of the
@@ -42,6 +44,10 @@ typedef int8_t int8;
 typedef int16_t int16;
 typedef int32_t int32;
 typedef unsigned int uint;
+
+/* a long read or written where bytes are too: a pixel buffer four
+ * pixels at a time (gfx.c) */
+typedef uint32_t __attribute__((may_alias)) uint32_a;
 
 #define ARRAYSIZE(x) ((int)(sizeof(x) / sizeof((x)[0])))
 #ifndef MIN
@@ -523,6 +529,20 @@ typedef void (*OpcodeProc)(void);
 #define G extern
 #endif
 
+/* the version (agos.c's chooseVersion, by the files in DATA): ScummVM's
+ * features and platform, as AGOS tests them */
+enum {
+    GF_TALKIE = 1 << 0,
+    GF_OLD_BUNDLE = 1 << 1,
+    GF_32COLOR = 1 << 5,
+    GF_PLANAR = 1 << 7
+};
+enum { kPlatformDOS, kPlatformAmiga };
+G uint _gameFeatures;
+G byte _gamePlatform;
+#define getFeatures() _gameFeatures
+#define getPlatform() _gamePlatform
+
 /* opcodes */
 G uint16 _numOpcodes, _opcode;
 G VgaOpcodeProc _vga_opcode_table[100];
@@ -896,6 +916,9 @@ G bool _quitRequested;
 void initState(void);                   /* AGOSEngine's constructor's values */
 int agos_init(void);                    /* AGOSEngine::init: 0, or -1 having said why */
 int agos_go(void);                      /* AGOSEngine::go */
+bool chooseVersion(bool amiga);         /* the CD's or the Amiga's, by
+                                         * what DATA has; AMIGA prefers
+                                         * the Amiga's where it has both */
 void agos_quit(void);                   /* frees what init took */
 void setupGame(void);
 bool shouldQuit(void);
@@ -1104,6 +1127,7 @@ void printVerbOf(uint hitarea_id);
 void showActionString(const byte *string);
 void printScreenText(uint vgaSpriteId, uint color, const char *stringPtr, int16 x, int16 y, int16 width);
 void renderString(uint vgaSpriteId, uint color, uint width, uint height, const char *txt);
+void renderStringAmiga(uint vgaSpriteId, uint color, uint width, uint height, const char *txt);
 void justifyStart(void);
 void justifyOutPut(byte chr);
 void boxTextMessage(const char *x);
@@ -1186,6 +1210,10 @@ void decodeColumn(byte *dst, const byte *src, uint16 height, uint16 pitch);
 void decodeRow(byte *dst, const byte *src, uint16 width, uint16 pitch);
 bool drawImage_clip(VC10_state *state);
 void drawImage_init(int16 image, uint16 palette, int16 x, int16 y, uint16 flags);
+byte *convertAmigaImage(VC10_state *state, bool compressed);
+/* the Amiga's converted pictures whose planes are from FROM up to TO,
+ * forgotten: they are changing, or their memory is taken (gfx.c) */
+void amigaCacheForget(const byte *from, const byte *to);
 void drawImage(VC10_state *state);
 void drawMaskedImage(VC10_state *state);
 void draw32ColorImage(VC10_state *state);
@@ -1395,6 +1423,8 @@ void snd_syncSoundSettings(void);
 /* fontdata.c: Simon 1's English window font (charset-fontdata.cpp's
  * english_simonFont), 8 bytes a character from ' ' */
 extern const byte english_simonFont[];
+/* and the Amiga's speech font, 41 bytes a character from '!' */
+extern const byte english_simon1AGAFontData[];
 
 /* vga.h's VgaFile1Header_Common, ImageHeader_Simon and
  * AnimationHeader_Simon: the offsets of their big-endian words */

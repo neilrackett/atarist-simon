@@ -8,12 +8,13 @@
 
 /*
  * string.c: the game's strings and the text made from them. The string
- * tables of GAMEPC and of the TEXT resources in SIMON.GME, the names of
+ * tables of GAMEPC and of the TEXT resources (in SIMON.GME on the CD,
+ * files of their own on the floppy), the names of
  * things on the action line, the text window's word wrap and the speech
  * text drawn into zone 2's pictures. From ScummVM's string.cpp, with
  * showMessageFormat, justifyStart and justifyOutPut from charset.cpp,
- * renderString from charset-fontdata.cpp and showActionString from
- * verb.cpp.
+ * renderString and renderStringAmiga from charset-fontdata.cpp and
+ * showActionString from verb.cpp.
  *
  * English only, so the other languages' tables and workarounds are not
  * here. Waxworks's box text (boxTextMessage and the rest) is not either:
@@ -219,9 +220,30 @@ void setupLocalStringTable(byte *mem, int num)
     }
 }
 
+/* loadTextFile_simon1: the floppy's TEXT files are files of their own */
+static uint loadTextFile_simon1(const char *filename, byte *dst)
+{
+    Stream *fo = stream_open(filename);
+    uint32 size;
+
+    if (fo == NULL)
+        error("loadTextFile: Can't open '%s'", filename);
+
+    size = stream_size(fo);
+
+    if (stream_read(fo, dst, size) != size)
+        error("loadTextFile: fread failed");
+    stream_close(fo);
+
+    return size;
+}
+
 uint loadTextFile(const char *filename, byte *dst)
 {
-    return loadTextFile_gme(filename, dst);
+    if (getFeatures() & GF_OLD_BUNDLE)
+        return loadTextFile_simon1(filename, dst);
+    else
+        return loadTextFile_gme(filename, dst);
 }
 
 /* A TEXT resource, by the number in its name ("TEXT01"), from SIMON.GME */
@@ -414,10 +436,20 @@ void printScreenText(uint vgaSpriteId, uint color, const char *string, int16 x, 
     lettersPerRowJustified = stringLength / (stringLength / lettersPerRow + 1) + 1;
 
     talkDelay = (stringLength + 3) / 3;
-    if (_variableArray[141] == 0) {
-        _variableArray[141] = 9;
+    if (getFeatures() & GF_TALKIE) {
+        if (_variableArray[141] == 0) {
+            _variableArray[141] = 9;
+        }
+        _variableArray[85] = _variableArray[141] * talkDelay;
+    } else {
+        if (_variableArray[86] == 0) {
+            talkDelay /= 2;
+        }
+        if (_variableArray[86] == 2) {
+            talkDelay *= 2;
+        }
+        _variableArray[85] = talkDelay * 5;
     }
-    _variableArray[85] = _variableArray[141] * talkDelay;
 
     assert_bounds(stringLength > 0, __FILE__, __LINE__);
 
@@ -460,8 +492,13 @@ void printScreenText(uint vgaSpriteId, uint color, const char *string, int16 x, 
     *(convertedString2 - 1) = '\0';
 
     stopAnimate(vgaSpriteId + 199);
-    color = color * 3 + 192;
-    renderString(vgaSpriteId, color, width, height, convertedString);
+    if (getPlatform() == kPlatformAmiga) {
+        color = color * 3 + 1;
+        renderStringAmiga(vgaSpriteId, color, width, height, convertedString);
+    } else {
+        color = color * 3 + 192;
+        renderString(vgaSpriteId, color, width, height, convertedString);
+    }
 
     windowNum = (!getBitFlag(133)) ? 3 : 4;
 
@@ -472,6 +509,102 @@ void printScreenText(uint vgaSpriteId, uint color, const char *string, int16 x, 
 
     id = 199 + vgaSpriteId;
     animate(windowNum, id / 100, id, x, y, 12, false);
+}
+
+/* charset-fontdata.cpp's, for the Amiga: the text as a picture in four
+ * planes, which convertAmigaImage (gfx.c) makes a byte a pixel again,
+ * in zone 2's (or 3's) own picture slot. COLOR's three planes are
+ * COLOR, COLOR+1 and COLOR+2, and the outline 15. */
+void renderStringAmiga(uint vgaSpriteId, uint color, uint width, uint height, const char *txt)
+{
+    VgaPointersEntry *vpe = &_vgaBufferPointers[2];
+    byte *p, *dst, *dst_org, chr;
+    uint count;
+    const byte *imgSrc = english_simon1AGAFontData;
+    uint charsize;
+    int delta = 0;
+
+    if (vgaSpriteId >= 100) {
+        vgaSpriteId -= 100;
+        vpe++;
+    }
+
+    dst = vpe->vgaFile2;
+
+    /* its pictures change: none is kept converted */
+    amigaCacheForget(vpe->vgaFile2, vpe->vgaFile2End);
+
+    count = 2000;
+    if (vgaSpriteId == 1)
+        count *= 2;
+
+    p = dst + vgaSpriteId * 8;
+    write_be16(p + 4, height);
+    write_be16(p + 6, width);
+    dst += read_be32(p);
+
+    width /= 8;     /* convert width from pixels to bytes */
+
+    charsize = mulu16(width, height);
+    memset(dst, 0, count);
+    dst_org = dst;
+    while ((chr = *txt++) != 0) {
+        int img_width = 1;
+        if (chr == 10) {
+            dst += width * 10;
+            dst_org = dst;
+            delta = 0;
+        } else if ((signed char)(chr -= '!') < 0) {
+            img_width = 7;
+        } else {
+            const byte *img = imgSrc + chr * 41;
+            byte *cur_dst = dst_org;
+            int row, plane;
+
+            img_width = img[40];
+            for (row = 0; row < 10; row++) {
+                int col = color;
+                for (plane = 0; plane < 3; plane++) {
+                    chr = img[plane] >> delta;
+                    if (chr) {
+                        if (col & 1) cur_dst[charsize * 0] |= chr;
+                        if (col & 2) cur_dst[charsize * 1] |= chr;
+                        if (col & 4) cur_dst[charsize * 2] |= chr;
+                        if (col & 8) cur_dst[charsize * 3] |= chr;
+                    }
+                    chr = img[plane] << (8 - delta);
+                    if (((8 - delta) < img_width) && (chr)) {
+                        if (col & 1) cur_dst[charsize * 0 + 1] |= chr;
+                        if (col & 2) cur_dst[charsize * 1 + 1] |= chr;
+                        if (col & 4) cur_dst[charsize * 2 + 1] |= chr;
+                        if (col & 8) cur_dst[charsize * 3 + 1] |= chr;
+                    }
+                    col++;
+                }
+                chr = img[3] >> delta;
+                if (chr) {
+                    cur_dst[charsize * 0] |= chr;
+                    cur_dst[charsize * 1] |= chr;
+                    cur_dst[charsize * 2] |= chr;
+                    cur_dst[charsize * 3] |= chr;
+                }
+                chr = img[3] << (8 - delta);
+                if (((8 - delta) < img_width) && (chr)) {
+                    cur_dst[charsize * 0 + 1] |= chr;
+                    cur_dst[charsize * 1 + 1] |= chr;
+                    cur_dst[charsize * 2 + 1] |= chr;
+                    cur_dst[charsize * 3 + 1] |= chr;
+                }
+                cur_dst += width;
+                img += 4;
+            }
+        }
+        delta += img_width - 1;
+        if (delta >= 8) {
+            delta -= 8;
+            dst_org++;
+        }
+    }
 }
 
 /* charset-fontdata.cpp's: the text as a picture, in zone 2's (or 3's)

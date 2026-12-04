@@ -20,6 +20,7 @@
 
 #include "agos.h"
 #include "config.h"
+#include "stream.h"
 #include "sys.h"
 
 #ifdef __m68k__
@@ -324,17 +325,23 @@ int agos_init(void)
 
     _copyProtection = cfg_copy_protection;
 
-    /* The English CD's scripts wait for its speech to end, so the game
-     * always speaks; where it is not heard (no DMA sound, or turned off)
-     * the machine times it, as ScummVM's mixer plays a muted voice */
-    _speech = true;
-    _speechHeard = !cfg_speech_mute;
+    if (getFeatures() & GF_TALKIE) {
+        /* The English CD's scripts wait for its speech to end, so the
+         * game always speaks; where it is not heard (no DMA sound, or
+         * turned off) the machine times it, as ScummVM's mixer plays a
+         * muted voice */
+        _speech = true;
+        _speechHeard = !cfg_speech_mute;
 
-    /* English and German versions don't have full subtitles: AGOS's
-     * logic runs as for the speech alone, and STregone prints the text
-     * the game has for a line where the line is not heard */
-    _subtitles = false;
-    _speechText = cfg_subtitles || !sys_has_speech() || !_speechHeard;
+        /* English and German versions don't have full subtitles: AGOS's
+         * logic runs as for the speech alone, and STregone prints the
+         * text the game has for a line where the line is not heard */
+        _subtitles = false;
+        _speechText = cfg_subtitles || !sys_has_speech() || !_speechHeard;
+    } else {
+        _speech = false;
+        _subtitles = true;
+    }
 
     /* Setup mixer */
     syncSoundSettings();
@@ -549,9 +556,43 @@ void syncSoundSettingsIntern(void)
     snd_syncSoundSettings();
 }
 
-/* The game's files, as the detection table's "Infocom CD" entry names
- * them (in lower case there; tools/convert.py copies them into DATA in
- * upper), and the effects and speech files Simon 1's settings name */
+/* The version: the DOS CD's files in DATA\DOSCD, the Amiga's in
+ * DATA\OCS (tools/convert.py puts each there), or the CD's in DATA
+ * itself, where an earlier convert.py put them. AMIGA (SIMON.CFG's
+ * amiga) takes the Amiga's where DATA has both. The flags are those of
+ * ScummVM's detection table, for its "Infocom CD" entry and its
+ * English "OCS Floppy" one; the Amiga's GF_CRUNCHED is not among them,
+ * as convert.py unpacks the files, and names them as the DOS floppy's
+ * are named. */
+static bool useCD(void)
+{
+    if (!data_use("DOSCD", "SIMON.GME") && !data_use("", "SIMON.GME")) {
+        return false;
+    }
+    _gameFeatures = GF_TALKIE;
+    _gamePlatform = kPlatformDOS;
+    return true;
+}
+
+static bool useOCS(void)
+{
+    if (!data_use("OCS", "GAMEPC")) {
+        return false;
+    }
+    _gameFeatures = GF_OLD_BUNDLE | GF_32COLOR | GF_PLANAR;
+    _gamePlatform = kPlatformAmiga;
+    return true;
+}
+
+bool chooseVersion(bool amiga)
+{
+    return amiga ? useOCS() || useCD() : useCD() || useOCS();
+}
+
+/* The game's files, as the detection table's entries name them (in
+ * lower case there; tools/convert.py copies them in upper, and names
+ * the Amiga's as the DOS floppy names its own), and the effects and
+ * speech files Simon 1's settings name */
 const char *getFileName(int type)
 {
     switch (type) {
@@ -560,7 +601,7 @@ const char *getFileName(int type)
     case GAME_ICONFILE:
         return "ICON.DAT";
     case GAME_GMEFILE:
-        return "SIMON.GME";
+        return (getFeatures() & GF_OLD_BUNDLE) ? NULL : "SIMON.GME";
     case GAME_STRFILE:
         return "STRIPPED.TXT";
     case GAME_TBLFILE:

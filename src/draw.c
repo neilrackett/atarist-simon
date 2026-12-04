@@ -120,12 +120,17 @@ static void copyWindow4(byte *dst0, const byte *src0, uint pitch, int sx, int sy
  * each bank's colours weigh more, for the sprites shown. A sprite's
  * colours are its bank's (palette * 16 and the pixel, drawImage_init).
  * Simon's pictures are zone 11's, in bank 2 in every room; bank 0's
- * sprites are scenery in the room's own colours, and get nothing. */
+ * sprites are scenery in the room's own colours, and get nothing. The
+ * Amiga's sprites have no bank: all are in the room's 32 colours
+ * (drawImage), so nothing weighs more there. */
 void spriteBonus(byte *bonus)
 {
     const VgaSprite *vsp;
 
     memset(bonus, 0, 16);
+    if (getFeatures() & GF_32COLOR) {
+        return;
+    }
     for (vsp = _vgaSprites; vsp->id != 0; vsp++) {
         uint bank = vsp->palette & 15;
         uint b = vsp->zoneNum == 11 ? QUANT_HERO : bank != 0 ? QUANT_SPRITE : 0;

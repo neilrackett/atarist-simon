@@ -1,0 +1,21 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# amigamusic: the Amiga version's intro, its music recorded to sound.wav
+# for 60 seconds at the game's own speed: tune 7, the module converted
+# for the YM2149 (tools/mod2smf.py). The Amiga's version has no effects
+# or speech.
+env FF=off
+env SOUND=on
+cfg amiga = 1
+cfg profile = 1
+cfg seed = 1
+waitfor STREGONE:ready
+waitfile STREGONE:started @DIST@/SIMON.LOG
+fifo hatari-shortcut recsound
+sleep 60
+fifo hatari-shortcut recsound
+sleep 1
+shot
+expect STREGONE: the Amiga's version
+expectlog STREGONE:music 7, 6144 frames, looped

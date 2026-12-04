@@ -19,6 +19,7 @@ typedef struct {
     long sfx_volume;    /* the effects': 0-256, 0 off; 192 */
     long speech;        /* 0: the speech not heard, its text shown; 1 */
     long subtitles;     /* 1: a line's text shown as it is heard; 0 */
+    long amiga;         /* 1: the Amiga's version where DATA has both; 0 */
 } Config;
 
 extern Config config;

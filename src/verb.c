@@ -292,13 +292,22 @@ void setVerb(HitArea *ha)
 
     if (tmp != NULL) {
         tmp->flags |= kBFInvertTouch;
-        invertBox(tmp, 213, 208, 213, 10);
+        if (getFeatures() & GF_32COLOR)
+            invertBox(tmp, 212, 208, 212, 8);
+        else
+            invertBox(tmp, 213, 208, 213, 10);
     }
 
     if (ha->flags & kBFBoxSelected) {
-        invertBox(ha, 218, 213, 213, 5);
+        if (getFeatures() & GF_32COLOR)
+            invertBox(ha, 216, 212, 212, 4);
+        else
+            invertBox(ha, 218, 213, 213, 5);
     } else {
-        invertBox(ha, 223, 218, 218, 10);
+        if (getFeatures() & GF_32COLOR)
+            invertBox(ha, 220, 216, 216, 8);
+        else
+            invertBox(ha, 223, 218, 218, 10);
     }
 
     ha->flags &= ~(kBFBoxSelected + kBFInvertTouch);
@@ -308,7 +317,10 @@ void setVerb(HitArea *ha)
 
 void hitarea_leave(HitArea *ha, bool state)
 {
-    invertBox(ha, 223, 213, 218, 5);
+    if (getFeatures() & GF_32COLOR)
+        invertBox(ha, 220, 212, 216, 4);
+    else
+        invertBox(ha, 223, 213, 218, 5);
 }
 
 void leaveHitAreaById(uint hitarea_id)

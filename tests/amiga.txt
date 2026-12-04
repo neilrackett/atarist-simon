@@ -1,0 +1,39 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# amiga: the Amiga's version (dist/DATA/OCS, which tools/convert.py makes
+# from its disks), chosen by SIMON.CFG where DATA has the CD's too.
+# Pictures of the intro, whose music is tune 7; then Esc skips it to the
+# first room, Simon's, and pictures of the room.
+cfg amiga = 1
+cfg profile = 1
+cfg seed = 1
+waitfor STREGONE:ready
+waitfile STREGONE:started @DIST@/SIMON.LOG
+sleep 4
+shot
+sleep 14
+shot
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+waitfile STREGONE:pointer @DIST@/SIMON.LOG
+sleep 3
+shot
+sleep 3
+shot
+expect STREGONE: the Amiga's version
+expectlog STREGONE:pointer
+expectlog STREGONE:music 7, 6144 frames, looped

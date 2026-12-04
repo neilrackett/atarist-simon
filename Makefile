@@ -5,8 +5,10 @@
 #   STCMD_NO_TTY=1 stcmd make   dist/SIMON.TOS, one program for every
 #                               machine (the default; the cross compiler is
 #                               in atarist-toolkit-docker's container)
-#   make data                   host: tmp/Simon1's files checked, copied and
-#                               converted into dist/DATA (tools/convert.py)
+#   make data                   host: tmp/Simon1's files (the DOS CD's) and
+#                               tmp/amiga's (the Amiga's disks), where they
+#                               are, checked, copied and converted into
+#                               dist/DATA/DOSCD and OCS (tools/convert.py)
 #   make play                   host: build.sh, then the program in a Hatari
 #                               window (MACHINE=st, ste, tt or falcon)
 #   make test                   host: build.sh, then the intro run headless in
@@ -107,7 +109,10 @@ $(PROG): $(ELF)
 # --- host side --------------------------------------------------------
 
 data:
-	python3 tools/convert.py tmp/Simon1 dist/DATA
+	@[ -d tmp/Simon1 ] || [ -d tmp/amiga ] || \
+	  { echo "No game files in tmp/Simon1 or tmp/amiga (docs/building.md)" >&2; exit 1; }
+	[ ! -d tmp/Simon1 ] || python3 -I tools/convert.py tmp/Simon1 dist/DATA
+	[ ! -d tmp/amiga ] || python3 -I tools/convert.py tmp/amiga dist/DATA
 
 play:
 	./build.sh

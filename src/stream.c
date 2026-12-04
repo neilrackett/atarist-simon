@@ -5,10 +5,11 @@
 
 /*
  * stream.c: ScummVM's read and write streams over files, as far as AGOS
- * uses them. The game's files are in the DATA folder; save games are in
- * the program's own. On the host, data_dir (tests/host) moves the first
- * and save_dir the second, and a name is found whatever its case, as a
- * case-sensitive filesystem would otherwise miss it.
+ * uses them. The game's files are in a folder of DATA for each version,
+ * DOSCD or OCS (data_use); save games are in the program's own. On the
+ * host DATA is dist/DATA and save_dir tmp/saves, and a name is found
+ * whatever its case, as a case-sensitive filesystem would otherwise
+ * miss it.
  */
 
 #include <stdio.h>
@@ -32,12 +33,17 @@ struct WStream {
 };
 
 #ifdef __m68k__
-const char *data_dir = "DATA\\";
+#define DATA "DATA\\"
+#define SEP "\\"
 const char *save_dir = "";
 #else
-const char *data_dir = "dist/DATA/";
+#define DATA "dist/DATA/"
+#define SEP "/"
 const char *save_dir = "tmp/saves/";
 #endif
+
+static char data_path[32] = DATA;
+const char *data_dir = data_path;
 
 static FILE *open_in(const char *dir, const char *name, const char *mode)
 {
@@ -64,6 +70,21 @@ static FILE *open_in(const char *dir, const char *name, const char *mode)
     }
 #endif
     return f;
+}
+
+bool data_use(const char *folder, const char *name)
+{
+    char dir[sizeof(data_path)];
+    FILE *f;
+
+    snprintf(dir, sizeof(dir), "%s%s%s", DATA, folder, folder[0] ? SEP : "");
+    f = open_in(dir, name, "rb");
+    if (f == NULL) {
+        return false;
+    }
+    fclose(f);
+    memcpy(data_path, dir, sizeof(data_path));
+    return true;
 }
 
 static Stream *stream_from(FILE *f)

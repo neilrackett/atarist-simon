@@ -816,6 +816,13 @@ void o_picture(void)
     uint vga_res = getVarOrWord();
     uint mode = getVarOrByte();
 
+    /* WORKAROUND: For a script bug in the Amiga AGA/CD32 versions
+     * When selecting locations on the magical map, the script looks
+     * for vga_res 12701, but only vga_res 12700 exists. */
+    if (getPlatform() == kPlatformAmiga && vga_res == 12701) {
+        return;
+    }
+
     setWindowImageEx(mode, vga_res);
 }
 
@@ -1093,12 +1100,21 @@ void o_restoreIcons(void)
     }
 }
 
-/* AGOS skips the copy protection here too, but only on a floppy
- * version: the talkie has none */
+/* the floppy's copy protection, skipped as AGOS skips it: the talkie
+ * has none */
 void o_freezeZones(void)
 {
     /* 138: freeze zones */
     freezeBottom();
+
+    if (!_copyProtection && !(getFeatures() & GF_TALKIE) && _currentTable) {
+        if (_currentTable->id == 2924) {
+            _variableArray[134] = 3;
+            _variableArray[135] = 3;
+            setBitFlag(135, 1);
+            setScriptCondition(0);
+        }
+    }
 }
 
 void o_placeNoIcons(void)
@@ -1353,10 +1369,16 @@ void oww_setLongText(void)
     /* 67: set item description */
     uint var = getVarOrByte();
     uint stringId = getNextStringID();
-    uint speechId = getNextWord();
-    if (var < _numTextBoxes) {
-        _longText[var] = stringId;
-        _longSound[var] = speechId;
+    if (getFeatures() & GF_TALKIE) {
+        uint speechId = getNextWord();
+        if (var < _numTextBoxes) {
+            _longText[var] = stringId;
+            _longSound[var] = speechId;
+        }
+    } else {
+        if (var < _numTextBoxes) {
+            _longText[var] = stringId;
+        }
     }
 }
 
@@ -1391,7 +1413,7 @@ void os1_animate(void)
     int16 y = getVarOrWord();
     uint16 palette = (getVarOrWord() & 15);
 
-    if (vgaSpriteId >= 400) {
+    if ((getFeatures() & GF_TALKIE) && vgaSpriteId >= 400) {
         _lastVgaWaitFor = 0;
     }
 
@@ -1443,7 +1465,9 @@ void os1_screenTextMsg(void)
         stringPtr = getStringPtrByID(stringId, false);
     }
 
-    speechId = (uint16)getNextWord();
+    if (getFeatures() & GF_TALKIE) {
+        speechId = (uint16)getNextWord();
+    }
 
     tl = getTextLocation(vgaSpriteId);
     if (_speech && speechId != 0) {
@@ -1470,12 +1494,14 @@ void os1_screenTextPObj(void)
     uint color = getVarOrByte();
 
     SubObject *subObject = (SubObject *)findChildOfType(getNextItemPtr(), kObjectType);
-    if (subObject != NULL && (subObject->objectFlags & kOFVoice)) {
-        uint offs = getOffsetOfChild2Param(subObject, kOFVoice);
-        playSpeech(subObject->objectFlagValue[offs], vgaSpriteId);
-    } else if (subObject != NULL && (subObject->objectFlags & kOFNumber)) {
-        uint offs = getOffsetOfChild2Param(subObject, kOFNumber);
-        playSpeech(subObject->objectFlagValue[offs] + 3550, vgaSpriteId);
+    if (getFeatures() & GF_TALKIE) {
+        if (subObject != NULL && (subObject->objectFlags & kOFVoice)) {
+            uint offs = getOffsetOfChild2Param(subObject, kOFVoice);
+            playSpeech(subObject->objectFlagValue[offs], vgaSpriteId);
+        } else if (subObject != NULL && (subObject->objectFlags & kOFNumber)) {
+            uint offs = getOffsetOfChild2Param(subObject, kOFNumber);
+            playSpeech(subObject->objectFlagValue[offs] + 3550, vgaSpriteId);
+        }
     }
 
     if (subObject != NULL && (subObject->objectFlags & kOFText) && (_subtitles || _speechText)) {
@@ -1550,7 +1576,9 @@ void os1_scnTxtLongText(void)
     TextLocation *tl;
 
     const char *stringPtr = (const char *)getStringPtrByID(_longText[stringId], false);
-    speechId = _longSound[stringId];
+    if (getFeatures() & GF_TALKIE) {
+        speechId = _longSound[stringId];
+    }
 
     tl = getTextLocation(vgaSpriteId);
 

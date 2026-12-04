@@ -12,9 +12,10 @@
  * zones read from it. From ScummVM's res.cpp, with createPlayer from
  * items.cpp and loadVGASoundFile from res_snd.cpp.
  *
- * Simon 1's CD keeps everything in SIMON.GME: nothing is crunched,
- * zlib-packed or in a file of its own, so only that branch of each
- * function is here.
+ * Simon 1's CD keeps everything in SIMON.GME; the Amiga's floppy has a
+ * file for each zone (GF_OLD_BUNDLE), crunched on its disks and
+ * unpacked by tools/convert.py, so those two branches are here and not
+ * AGOS's others.
  */
 
 #include <stdio.h>
@@ -129,7 +130,7 @@ void loadGamePcFile(void)
     stream_read(in, _strippedTxtMem, fileSize);
     stream_close(in);
 
-    /* Simon 1's CD has no room state, room item or xtable files */
+    /* Simon 1 has no room state, room item or xtable files */
 }
 
 void readGamePcFile(Stream *in)
@@ -329,9 +330,36 @@ void loadVGABeardFile(uint16 id)
 {
     uint32 offs, size;
 
-    offs = _gameOffsetsPtr[id];
-    size = _gameOffsetsPtr[id + 1] - offs;
-    readGameFile(_vgaBufferPointers[11].vgaFile2, offs, size);
+    if (getFeatures() & GF_OLD_BUNDLE) {
+        Stream *in;
+        char filename[15];
+
+        if (id == 23)
+            id = 112;
+        else if (id == 328)
+            id = 119;
+
+        /* the Amiga's "0%d.pkd", unpacked by tools/convert.py and named
+         * as the DOS floppy's */
+        snprintf(filename, sizeof(filename), "0%d.VGA", id);
+
+        in = stream_open(filename);
+        if (in == NULL)
+            error("loadSimonVGAFile: Can't load %s", filename);
+
+        size = stream_size(in);
+        if (getFeatures() & GF_PLANAR) {
+            amigaCacheForget(_vgaBufferPointers[11].vgaFile2,
+                             _vgaBufferPointers[11].vgaFile2 + size);
+        }
+        if (stream_read(in, _vgaBufferPointers[11].vgaFile2, size) != size)
+            error("loadSimonVGAFile: Read failed");
+        stream_close(in);
+    } else {
+        offs = _gameOffsetsPtr[id];
+        size = _gameOffsetsPtr[id + 1] - offs;
+        readGameFile(_vgaBufferPointers[11].vgaFile2, offs, size);
+    }
 }
 
 void loadVGAVideoFile(uint16 id, uint8 type, bool useError)
@@ -346,6 +374,31 @@ void loadVGAVideoFile(uint16 id, uint8 type, bool useError)
          * up more space than English. I hope 6400 bytes are enough. This number
          * is base on: 2 (lines) * 320 (screen width) * 10 (textheight) -- olki */
         extraBuffer += 6400;
+    }
+
+    if (getFeatures() & GF_OLD_BUNDLE) {
+        Stream *in;
+        char filename[15];
+
+        /* the Amiga's "%.3d%d.pkd", unpacked by tools/convert.py and
+         * named as the DOS floppy's */
+        snprintf(filename, sizeof(filename), "%03d%d.VGA", id, type);
+
+        in = stream_open(filename);
+        if (in == NULL) {
+            if (useError)
+                error("loadVGAVideoFile: Can't load %s", filename);
+
+            _block = _blockEnd = NULL;
+            return;
+        }
+
+        dstSize = stream_size(in);
+        dst = allocBlock(dstSize + extraBuffer);
+        if (stream_read(in, dst, dstSize) != dstSize)
+            error("loadVGAVideoFile: Read failed");
+        stream_close(in);
+        return;
     }
 
     id = id * 2 + (type - 1);

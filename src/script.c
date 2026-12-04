@@ -284,7 +284,7 @@ void waitForSync(uint a)
 {
     const uint maxCount = 1000;
 
-    if (a != 200) {
+    if ((getFeatures() & GF_TALKIE) && a != 200) {
         uint16 tmp = _lastVgaWaitFor;
         _lastVgaWaitFor = 0;
         if (tmp == a) {

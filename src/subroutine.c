@@ -8,8 +8,8 @@
 
 /*
  * subroutine.c: the tables heap and the subroutines in it. Each
- * subroutine is read from GAMEPC or from a TABLES resource in SIMON.GME,
- * its opcodes' arguments widened by the argument table into the form the
+ * subroutine is read from GAMEPC or from a TABLES resource (in SIMON.GME
+ * on the CD, a file of its own on the floppy), its opcodes' arguments widened by the argument table into the form the
  * interpreter runs. From ScummVM's subroutine.cpp.
  */
 
@@ -33,6 +33,24 @@ static const char *const opcodeArgTable_simon1talkie[256] = {
     "NN ", "N ", "N ", "Ban ", "BB ", " ", " ", " ", " ", "IB ", "B ", " ", "II ", " ", "BI ", "N ",
     "I ", "IB ", "IB ", "IB ", "IB ", "IB ", "IB ", "IB ", "BI ", "BB ", "B ", "B ", "B ", "B ",
     "IBB ", "IBN ", "IB ", "B ", "BNBN ", "BBTS ", "N ", " ", "Ian ", "B ", "B ", "B ", "B ", "T ",
+    "T ", "B ", " ", "I ", " ", " ", "BBI ", "NNBB ", "BBB ", " ", " ", " ", " ", "N ", "N ", " ",
+    " ",
+};
+
+/* and the floppy's: opcodes 67 and 162 have no speech's number */
+static const char *const opcodeArgTable_simon1dos[256] = {
+    " ", "I ", "I ", "I ", "I ", "I ", "I ", "II ", "II ", "II ", "II ", "B ", "B ", "BN ", "BN ",
+    "BN ", "BN ", "BB ", "BB ", "BB ", "BB ", "II ", "II ", "N ", "I ", "I ", "I ", "IN ", "IB ",
+    "II ", "I ", "I ", "II ", "II ", "IBB ", "BIB ", "BB ", "B ", "BI ", "IB ", "B ", "B ", "BN ",
+    "BN ", "BN ", "BB ", "BB ", "BN ", "BN ", "BB ", "BB ", "BN ", "BB ", "BN ", "B ", "I ", "IB ",
+    "IB ", "II ", "I ", "I ", "IN ", "B ", "T ", "T ", "NNNNNB ", "BT ", "BT ", "T ", " ", "B ",
+    "N ", "IBN ", "I ", "I ", "I ", "NN ", " ", " ", "IT ", "II ", "I ", "B ", " ", "IB ", "IBB ",
+    "IIB ", "T ", " ", " ", "IB ", "IB ", "IB ", "B ", "BB ", "IBB ", "NB ", "N ", "NBNNN ", "N ",
+    " ", "BNNNNNN ", "B ", " ", "B ", "B ", "BB ", "NNNNNIN ", "N ", "N ", "N ", "NNN ", "NBNN ",
+    "IBNN ", "IB ", "IB ", "IB ", "IB ", "N ", "N ", "N ", "BI ", " ", " ", "N ", "I ", "IBB ",
+    "NN ", "N ", "N ", "Ban ", "BB ", " ", " ", " ", " ", "IB ", "B ", " ", "II ", " ", "BI ", "N ",
+    "I ", "IB ", "IB ", "IB ", "IB ", "IB ", "IB ", "IB ", "BI ", "BB ", "B ", "B ", "B ", "B ",
+    "IBB ", "IBN ", "IB ", "B ", "BNBN ", "BBT ", "N ", " ", "Ian ", "B ", "B ", "B ", "B ", "T ",
     "T ", "B ", " ", "I ", " ", " ", "BBI ", "NNBB ", "BBB ", " ", " ", " ", " ", "N ", "N ", " ",
     " ",
 };
@@ -119,12 +137,25 @@ void endCutscene(void)
     _runScriptReturn1 = true;
 }
 
+/* openTablesFile_simon1: the floppy's TABLES are files of their own */
+static Stream *openTablesFile_simon1(const char *filename)
+{
+    Stream *in = stream_open(filename);
+
+    if (in == NULL)
+        error("openTablesFile: Can't open '%s'", filename);
+    return in;
+}
+
 /* openTablesFile_gme: a TABLES resource is read from SIMON.GME itself,
  * which is left at its start */
 Stream *openTablesFile(const char *filename)
 {
     uint res;
     uint32 offs;
+
+    if (getFeatures() & GF_OLD_BUNDLE)
+        return openTablesFile_simon1(filename);
 
     res = atoi(filename + 6) + _tableIndexBase - 1;
     offs = _gameOffsetsPtr[res];
@@ -255,9 +286,12 @@ bool loadXTablesIntoMem(uint16 subrId)
     return 0;
 }
 
-/* The GME stays open: only a separate TABLES file would be closed */
+/* The GME stays open: only a separate TABLES file is closed */
 void closeTablesFile(Stream *in)
 {
+    if (getFeatures() & GF_OLD_BUNDLE) {
+        stream_close(in);
+    }
 }
 
 Subroutine *createSubroutine(uint16 id)
@@ -491,7 +525,12 @@ byte *readSingleOpcode(Stream *in, byte *ptr)
     const char *stringPtr;
     uint16 opcode, val;
 
-    const char *const *table = opcodeArgTable_simon1talkie;
+    const char *const *table;
+
+    if (getFeatures() & GF_TALKIE)
+        table = opcodeArgTable_simon1talkie;
+    else
+        table = opcodeArgTable_simon1dos;
 
     i = 0;
     opcode = *ptr++;

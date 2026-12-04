@@ -11,9 +11,9 @@ name: Release
 # keeps working.
 #
 # Only the program and the converter are released. The game's data is
-# the player's own DOS CD's, converted on their own computer by
-# tools.zip (or build.sh), so it is never in the repository or on a
-# release.
+# the player's own, from their DOS CD or Amiga disks, converted on their
+# own computer by tools.zip (or build.sh), so it is never in the
+# repository or on a release.
 
 on:
   # Anything landing on main is a release: a merge, or a direct push.
@@ -83,7 +83,7 @@ jobs:
         # (docs/building.md).
         run: |
           python3 -I -c 'import sys; sys.path.insert(0, "tools"); import convert, gmf; gmf.stdlconv()'
-          zip -j tools.zip tools/convert.py tools/gmf.py tools/voc.py \
+          zip -j tools.zip tools/convert.py tools/amiga.py tools/gmf.py tools/mod2smf.py tools/voc.py \
               extern/stdl/tools/stdlconv/stdlconv.py LICENSE
 
       - name: Replace the files on the latest release
@@ -92,7 +92,7 @@ jobs:
         run: |
           gh release view latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
             || gh release create latest --repo "$GITHUB_REPOSITORY" --title "STregone" \
-                 --notes "Rolling build of STregone, the Simon the Sorcerer engine for the Atari ST, TT and Falcon. No game data is included: tools.zip converts your own DOS CD's files (docs/building.md)."
+                 --notes "Rolling build of STregone, the Simon the Sorcerer engine for the Atari ST, TT and Falcon. No game data is included: tools.zip converts your own DOS CD's files or Amiga disks (docs/building.md)."
           gh release upload latest dist/SIMON.TOS SIMON.CFG.template tools.zip \
             --clobber --repo "$GITHUB_REPOSITORY"
 

@@ -224,10 +224,11 @@ def stdlconv():
     return conv
 
 
-def stm(data):
-    """A GMF track as an STM for STDL_LoadMusic, and its frames."""
+def smf_to_stm(smf, seconds, loop=0.0):
+    """A Standard MIDI File as an STM for STDL_LoadMusic, and its
+    frames: SECONDS long, looping from LOOP seconds in. stdlconv plays
+    on half a second past the last event; the music loops at its end."""
     conv = stdlconv()
-    smf, seconds, loop = to_smf(data)
     fd, path = tempfile.mkstemp(suffix=".mid")
     try:
         with os.fdopen(fd, "wb") as f:
@@ -235,13 +236,19 @@ def stm(data):
         frames = conv.midi_to_frames(path)
     finally:
         os.remove(path)
-    # stdlconv plays on half a second past the last event; AGOS loops
-    # at the end of the data
     want = max(1, int(seconds * conv.TICK_HZ + 0.5))
     frames = frames[:want] + [frames[-1]] * (want - len(frames))
-    blob = conv.delta_encode(frames, (0,))
-    head = b"STM1" + struct.pack(">HHHH", conv.TICK_HZ, len(frames), 0, 0)
+    first = min(want - 1, int(loop * conv.TICK_HZ + 0.5))
+    blob = conv.delta_encode(frames, (first,))
+    head = b"STM1" + struct.pack(">HHHH", conv.TICK_HZ, len(frames), first, 0)
     return head + bytes(blob), len(frames)
+
+
+def stm(data):
+    """A GMF track as an STM for STDL_LoadMusic, and its frames. AGOS
+    loops it at the end of its data, from the start."""
+    smf, seconds, loop = to_smf(data)
+    return smf_to_stm(smf, seconds)
 
 
 def main(argv):

@@ -51,6 +51,9 @@ WindowBlock *openWindow(uint x, uint y, uint w, uint h, uint flags, uint fillCol
     /* Characters are 6 pixels */
     window->textMaxLength = window->width * 8 / 6;
 
+    if (getPlatform() == kPlatformAmiga && window->fillColor == 225)
+        window->fillColor = (getFeatures() & GF_32COLOR) ? 17 : 241;
+
     return window;
 }
 
@@ -178,6 +181,13 @@ void restoreBlock(uint16 left, uint16 top, uint16 right, uint16 bottom)
 void setTextColor(uint color)
 {
     WindowBlock *window = _windowArray[_curWindow];
+
+    if ((getFeatures() & GF_32COLOR) && color != 0) {
+        if (window->fillColor == 17)
+            color = 25;
+        else
+            color = 220;
+    }
 
     window->textColor = color;
 }

@@ -3,6 +3,11 @@
 # its default, shown here. A line is "name = value", and # starts a
 # comment.
 
+# 1: the Amiga's version (DATA\OCS) where DATA has the DOS CD's
+# (DATA\DOSCD) too; 0: the CD's. Either way the one that is there is
+# played where DATA has only one.
+amiga = 0
+
 # the music's volume, 0 to 256 (0 turns it off); + and - change it as
 # the game plays, and M turns it off and on
 music_volume = 192

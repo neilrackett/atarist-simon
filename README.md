@@ -10,7 +10,8 @@ Simon the Sorcerer, the 1993 point-and-click adventure, on an Atari ST!
 
 STregone (from _stregone_, streh-GOH-neh, Italian for sorcerer) is an engine of its own
 for Simon the Sorcerer, written in C for the Atari ST family. It plays the
-game's own data, from the DOS CD version, on any ST with 4MB of RAM:
+game's own data, from the DOS CD version or the Amiga's floppy disks, on
+any ST with 4MB of RAM:
 
 - in 16 colours on an ST or an STE, with 16 more for the panel below the
   room, and in the game's own 256 on a TT or a Falcon, from one program
@@ -20,15 +21,17 @@ game's own data, from the DOS CD version, on any ST with 4MB of RAM:
 
 A plain ST plays the music, but has no DMA sound for the speech, and the
 CD has text only for Simon's own replies: the other characters' lines
-cannot be followed there. That is for the next version.
+cannot be followed there. The Amiga's version has every line's text, in
+32 colours, and its own music on the YM2149, but no speech.
 
 ScummVM already plays it on a TT or a Falcon, but needs 16MB or more to
 do so. STregone is built for the machines the game could have come out on.
 
 **Work in progress.** So far STregone plays the intro and reaches the
 first room, in 16 colours on an ST and 256 on a TT or a Falcon, with its
-music, speech and sound effects, and saves and loads the game; it is not
-yet ready to be played through, and has not yet been run on a real
+music, speech and sound effects, and saves and loads the game; the
+Amiga's version plays as far as its first rooms too. It is not yet
+ready to be played through, and has not yet been run on a real
 machine. [AGENTS.md](AGENTS.md) has the design and what is still to do.
 
 - [Building](docs/building.md): the game's files, and building
@@ -38,15 +41,16 @@ machine. [AGENTS.md](AGENTS.md) has the design and what is still to do.
 ## Run
 
 STregone plays the game's own data, which isn't included here. You need
-the DOS CD version of Simon the Sorcerer, and Python 3 to convert its
-files on your computer.
+the DOS CD version of Simon the Sorcerer, or the Amiga's (OCS, on nine
+disks, as disk images), and Python 3 to convert its files on your
+computer.
 
 1. Download `SIMON.TOS` and `tools.zip` from the
    [latest release](https://github.com/neilrackett/atarist-stregone/releases/tag/latest)
 1. Unzip `tools.zip`, then run `python3 convert.py CD DATA`, where `CD`
-   is the folder with the game's files in it (see
-   [Building](docs/building.md) for which); add `--no-speech` for a
-   plain ST or a small disk
+   is the folder with the game's files or the Amiga's disk images in it
+   (see [Building](docs/building.md) for which); add `--no-speech` for
+   a plain ST or a small disk
 1. Copy `SIMON.TOS` and the `DATA` folder to a folder on your Atari's
    hard disk and run `SIMON.TOS`
 
@@ -70,9 +74,9 @@ the postcard in Simon's pocket. The keys, when it plays:
 | Ctrl and 1-0 | Quick load |
 | Ctrl and F | Fast mode |
 
-`SIMON.CFG`, beside the program, sets the volumes, and turns the
-speech off or the subtitles on: `SIMON.CFG.template` has each
-setting.
+`SIMON.CFG`, beside the program, sets the volumes, turns the speech off
+or the subtitles on, and chooses the Amiga's version where `DATA` has
+both: `SIMON.CFG.template` has each setting.
 
 ## System requirements
 
@@ -92,7 +96,8 @@ setting.
    whose `stcmd` carries the `m68k-atari-mint` cross compiler, and
    `python3`
 1. Copy the game's files from the CD, or from where it installed them,
-   into `tmp/Simon1` (see [Building](docs/building.md) for which)
+   into `tmp/Simon1`, or the Amiga's disk images into `tmp/amiga` (see
+   [Building](docs/building.md) for which)
 1. Open the command line and navigate to the project directory
 1. Run `./build.sh` to check and convert the game's files and compile
    the engine; it also fetches
@@ -115,7 +120,7 @@ try it first, `make play` plays it in [Hatari](https://www.hatari-emu.org).
 STregone is not affiliated with or endorsed by the owners of Simon the
 Sorcerer, whose name and content are the copyright and trademarks of their
 respective owners. No game data is included: it plays the data from your
-own CD.
+own CD or disks.
 
 ## License
 

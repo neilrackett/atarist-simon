@@ -4,7 +4,8 @@ STregone is a Simon the Sorcerer engine for the Atari ST, TT and Falcon:
 a small engine of its own, written in C, that plays the DOS CD version's
 own data on any ST with 4MB, in 16 colours on an ST and 256 on a TT or a
 Falcon, with its music on the YM2149 and its speech and sound effects on
-the DMA sound of an STE, a TT or a Falcon. ScummVM's AGOS engine is the
+the DMA sound of an STE, a TT or a Falcon. It plays the Amiga's OCS
+floppy version's data too. ScummVM's AGOS engine is the
 reference for how the game behaves; STDL runs the machine. This file holds
 the rules, the design and what is still to do: read the docs for what
 things are.
@@ -119,6 +120,39 @@ ScummVM's detection does, then by size and SHA-256.
   submodule) makes the frames, cut at the end of the track's data, where
   AGOS loops it.
 
+Added once the DOS CD played: **the Amiga's OCS floppy**, ScummVM's
+English "OCS Floppy" entry (`GF_OLD_BUNDLE`, `GF_32COLOR`, `GF_PLANAR`,
+`GF_CRUNCHED`), text and no speech, 32 colours.
+
+- `tools/amiga.py` reads the nine disk images (OFS or FFS, each block's
+  checksum checked) and unpacks the crunched files (AGOS's
+  `decrunchFile`); `convert.py` checks the version as for the CD, and
+  writes each zone's file unpacked and named as the DOS floppy names its
+  own (`NNNT.VGA`), so the engine has no decruncher. A set of disks may
+  carry a `TABLES05` patched past the copy protection beside the
+  original: the original is kept, and the engine passes the protection
+  as AGOS does (`o_freezeZones`).
+- Its music, 32 ProTracker modules (`NNtune`, crunched), converted to
+  `MUSnn.STM` by the number AGOS plays them by (`playModule`), through
+  a MIDI file: `tools/mod2smf.py`, the converter that made Flashback's
+  for the Atari ST port of REminiscence
+  ([neilrackett/atarist-reminiscence](https://github.com/neilrackett/atarist-reminiscence)),
+  then stdlconv as for the CD. Changed for these: the volume (a sample's own and effect C's,
+  C00 ending a note), a sample that does not loop ending its note, and
+  what each sample is by its name (a drum, a chord in one sample, a
+  bass, a melody), which stdlconv's voices are shared out by. Its two
+  sound effects are left out.
+- `DATA` has a folder for each version, `DOSCD` and `OCS`. The engine
+  plays the one that is there (`chooseVersion`), the CD's where both
+  are unless `SIMON.CFG`'s `amiga` asks; the CD's files directly in
+  `DATA`, as an earlier converter left them, still play.
+- One engine for both: AGOS's own branches, by `getFeatures()` and
+  `getPlatform()` as AGOS tests them, wherever Simon 1's floppy or the
+  Amiga differs (the files, the opcodes' arguments, the text's timing
+  and drawing, the pictures, the panel's colours, the icons). The saves
+  are as they were, `SIMON1.001` and on, for either version: a save of
+  one is not to be loaded in the other.
+
 ### Drawing
 
 Changed before the first picture was drawn: the planar design (sprites
@@ -152,6 +186,19 @@ compare with ScummVM's.
   over them) and copies, of the box, only those that do. The pictures
   are ScummVM's as before: the host's frames are the same with it and
   without.
+- **The Amiga's pictures** are in its planes, five for 32 colours and
+  four for the text, which AGOS converts to a byte a pixel each time it
+  draws one (`convertAmigaImage`), and draws as 32 colours
+  (`draw32ColorImage`): the room's at 0, the panel's own 32 at 208 below
+  row 133, the text's at 192. That held an ST in Simon's room to 28% of
+  the game's speed in Hatari (56 of 201 ticks in 10 seconds). STregone
+  keeps what it converted, flipped where it is drawn so, in a 256K ring
+  (`amigaImage`), forgotten where the zone's memory is taken
+  (`allocBlock`) or the text written (`renderStringAmiga`): 63%. And
+  `draw32ColorImage` draws a long of four pixels at a time where all
+  four are drawn, and skips them where none is: 92% (186 of 201), where
+  the CD's version runs at 64%. The host's frames are the same with
+  both and without.
 
 ### Colour on an ST
 
@@ -234,7 +281,12 @@ compare with ScummVM's.
 
 - **Music** on the YM2149 everywhere: `STDL_LoadMusic` and
   `STDL_PlayMusic` of the track's STM, looped when the GMF says so (all
-  35 are).
+  35 are). The Amiga's version plays its own tunes the same way, each
+  looped from its start, as ScummVM's ProTracker player wraps at the
+  end of the order list.
+- The Amiga's floppy has **no speech or effects**: AGOS's `_speech` is
+  off and `_subtitles` on there, its effects file NULL, and its zones
+  have no sound files.
 - **Speech and effects** on a DMA machine (`sys_sound.c`): an 8K ring in
   ST-RAM that the DMA loops at 12,517Hz (`STDL_PlaySampleLoop`), mixed
   1,536 samples (123ms) ahead of it from a VBL callback (`STDL_AddVBL`),
@@ -296,6 +348,7 @@ compare with ScummVM's.
   3316K, with 4MB; a TT with 2MB of ST-RAM and 4MB of TT-RAM 1295K of
   1754K ST-RAM (the pages and the ring) and 2331K of 3755K TT-RAM
   (everything else).
+  The Amiga's version, on an ST: 2233K, before the ring takes its 256K.
 
 ## Outstanding
 
@@ -340,4 +393,15 @@ In order; each step ends running.
    could be played on the YM2149 from a timer (a new STDL call, the
    music held while a line plays, its cost on an 8MHz ST to be
    measured), or their text taken from the DOS floppy version's files
-   where the player has them.
+   where the player has them. The Amiga's version (below) has every
+   line's text.
+8. **The Amiga's version**: plays as far as the first rooms, on the
+   host (`make hostrooms` with `-a`: the same clicks reach the shop)
+   and in Hatari on an ST, a TT and a Falcon (`tests/amiga.txt`), with
+   its own music on the YM2149 (`tests/amigamusic.txt` records it).
+   Still to do: listening to the music's arrangement; comparing its
+   pictures with ScummVM's; playing it through.
+   Later: an STE, a TT or a Falcon could play the modules themselves
+   on the DMA sound, which the Amiga's version leaves free (it has no
+   speech or effects), as REminiscence's port plays Flashback's on an
+   STE; the YM2149's streams would stay for a plain ST.
