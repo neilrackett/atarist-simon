@@ -16,9 +16,12 @@
  * unlike the others (a fire, a face) costs more to lose. To be quick on
  * a 68000, a weighted median cut makes CUT groups first, each its
  * heaviest colour, and the merge takes those to 15; slot 0 is kept for
- * colour 0. The slots are rounded to the STE's steps, where STDL's
- * registers would cut them down, a step darker. Measured on the host's
- * pictures of the first rooms (tests/host/rooms.txt), against the
+ * colour 0, and shows every colour an ST shows as colour 0 does (a
+ * room's own black). Simon's colours weigh more than their pixels
+ * (HERO): he is small, and what the player watches. The slots are
+ * rounded to the STE's steps, where
+ * STDL's registers would cut them down, a step darker. Measured on the
+ * host's pictures of the first rooms (tests/host/rooms.txt), against the
  * median cut and k-means this replaced, the error a pixel is a fifth
  * less on the mean and a third less on the worst twentieth of the
  * pixels (CIELAB's delta E, 9.0 to 7.2 and 32 to 22); a new room's
@@ -38,6 +41,12 @@
 #include "lab.h"
 
 #define MAXW 65535u
+
+/* what each of the hero's colours weighs besides its pixels: 16 counts,
+ * as 128 pixels would be counted (quant_count takes one in eight). With
+ * 8 Simon's robe still went brown outside the shop; 48 and more took
+ * the room's mean error above what it was without */
+#define HERO 16u
 
 /* the squares of 0 to 255, made at the first choice */
 static uint16 sq[256];
@@ -348,6 +357,7 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
 {
     uint32 w[256], gw[CUT];
     byte rep[CUT], slab[16][3];
+    const byte *black;
     int i, k, nb;
 
     if (sq[2] == 0) {
@@ -360,11 +370,25 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
     memcpy(q->ref, rgb, sizeof(q->ref));
     memcpy(q->weight, w, sizeof(q->weight));
 
-    /* slot 0 is colour 0's; the others come from the colours shown */
+    /* the hero's colours, where they are shown, weigh HERO more each:
+     * he is a few hundred pixels of a room and what the player watches */
+    if (q->hero != 0) {
+        for (i = q->hero; i < q->hero + 16; i++) {
+            if (w[i] != 0) {
+                w[i] = w[i] > MAXW - HERO ? MAXW : w[i] + HERO;
+            }
+        }
+    }
+
+    /* slot 0 is colour 0's; the others come from the colours shown,
+     * but for those an ST shows as it shows colour 0 (a room's own
+     * black, often its heaviest colour): slot 0 shows them, and
+     * weighed here they took a second slot for the same black */
     boxes[0].n = 0;
     boxes[0].w = 0;
+    black = lab_of(rgb);
     for (i = 1; i < 256; i++) {
-        if (w[i] != 0) {
+        if (w[i] != 0 && lab_of(&rgb[i * 3]) != black) {
             boxes[0].c[boxes[0].n++] = (byte)i;
             boxes[0].w += w[i];
         }
@@ -397,14 +421,17 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
                 continue;
             }
             {
-                /* the weight, to 16 bits, times the spread */
+                /* the weight, to 16 bits, times the spread squared: by
+                 * the spread alone, the cut stopped at boxes of a few
+                 * pixels' colours far apart (a fire's yellow with a
+                 * wall's beige), and the merge never saw the lighter */
                 uint32 bw = boxes[i].w;
                 uint32 score;
 
                 while (bw > MAXW) {
                     bw >>= 1;
                 }
-                score = STDL_MulU16(bw, (unsigned)ext);
+                score = STDL_MulU16(bw, sq[ext]);
                 if (score > best) {
                     best = score;
                     bi = i;

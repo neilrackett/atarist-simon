@@ -115,6 +115,22 @@ static void copyWindow4(byte *dst0, const byte *src0, uint pitch, int sx, int sy
     }
 }
 
+/* STregone's own, for an ST's choice of its 16 colours (quant.h): the
+ * first of Simon's 16 colours while he is shown, or 0. His pictures
+ * are zone 11's, and a sprite's colours are its bank's (palette * 16
+ * and the pixel, drawImage_init): bank 2 in every room. */
+uint heroColours(void)
+{
+    const VgaSprite *vsp;
+
+    for (vsp = _vgaSprites; vsp->id != 0; vsp++) {
+        if (vsp->zoneNum == 11) {
+            return (uint)(vsp->palette & 15) << 4;
+        }
+    }
+    return 0;
+}
+
 /* AGOSEngine::animateSprites, with Simon 1's branches */
 void animateSprites(void)
 {

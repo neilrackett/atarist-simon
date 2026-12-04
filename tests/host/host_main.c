@@ -19,6 +19,9 @@
  *     -d MS     a picture every MS virtual milliseconds
  *     -o DIR    where the pictures go (default tmp/host)
  *     -q        pictures in an ST's 16 colours
+ *     -i        beside each picture NAME.idx (its logical colours a
+ *               byte a pixel, then the 256 colours) and NAME.txt (the
+ *               sprites shown and an ST's choice), for measuring it
  *     -m        report screen writes the engine left unmarked
  *     -S        pretend to have DMA sound: effects, and speech heard
  *     -E -P -A  trace events, palette changes, sound
@@ -35,7 +38,7 @@
 static void usage(void)
 {
     fprintf(stderr, "usage: stregone [-t] [-v] [-V] [-s SEED] [-n MS] [-e FILE] "
-                    "[-d MS] [-o DIR] [-q] [-m] [-S] [-E] [-P] [-A]\n");
+                    "[-d MS] [-o DIR] [-q] [-i] [-m] [-S] [-E] [-P] [-A]\n");
     exit(2);
 }
 
@@ -56,6 +59,8 @@ int main(int argc, char *argv[])
             trace_channels |= 1u << kDebugVGAScript;
         } else if (strcmp(a, "-q") == 0) {
             host.st = true;
+        } else if (strcmp(a, "-i") == 0) {
+            host.state = true;
         } else if (strcmp(a, "-m") == 0) {
             host.check_marks = true;
         } else if (strcmp(a, "-S") == 0) {

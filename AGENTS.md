@@ -168,8 +168,6 @@ compare with ScummVM's.
   keeps it quick on a 68000. On the host's pictures of the first rooms
   the mean delta E went from 9.0 to 7.2 and the worst twentieth's from
   32 to 22; in Hatari a new room's choice takes about a tenth longer.
-  Simon's room is still the weakest: the sky in its doorway, the fire
-  and his robe.
 - **A palette split** (`STDL_OpenSplit`, STDL v1.37.0): the room
   (window 4, with the sprites and the speech text) and the panel below
   it (the sentence line, bank 14's icons and arrows, the window text)
@@ -188,14 +186,41 @@ compare with ScummVM's.
   - On the host's pictures of the first rooms (`make hostrooms`, `-q`)
     the mean delta E went from 7.2 to 5.9 and the worst twentieth's from
     23 to 19: the room's mean from 8.5 to 7.3, the panel's from 4.4 to
-    3.0. In Simon's room the fire and his robe come nearer; the sky in
-    its doorway is still wrong.
+    3.0. In Simon's room the fire and his robe come nearer.
   - In Hatari, Simon's room on an ST: the presenter's work a frame was
     22.6ms with the split against 22.4 without it while Simon stands
     still, and about 42 against 39.4 in a busier stretch, besides the
     split's interrupts (1.2% of an ST, STDL's SPLITCHK). A half where
     nothing was drawn costs its quantiser nothing (`quant_update`), or
     the panel's would have added 1.7ms a frame.
+- **Simon weighs more than his pixels**, as Conrad does in the same
+  port, but far less. Simon is zone 11's sprites, drawn in bank 2 in
+  every room (`heroColours`). Each of his colours on the screen counts
+  128 pixels more (`HERO`), about 0.3% of the room. At twice that the
+  room's error was back to what it was without; Conrad's share would be
+  some 650.
+  - Changed with it: a room's own black no longer takes a second slot
+    beside colour 0's, which left each half 14 colours besides black,
+    not 15; and the median cut weighs a group's spread squared, not as
+    it is.
+  - On the host's pictures (`make hostrooms`, `-q`), the mean delta E
+    of Simon's own pixels went from 19.0 to 12.4. In the village his
+    robe was brown and is purple again (37 to 13).
+  - The whole picture's mean went from 5.9 to 5.6, the room's from 7.3
+    to 6.9 and the panel's from 3.0 to 3.1.
+  - In Hatari an ST's choice takes no longer than before: about 650ms
+    on average in `tests/room.txt`, either way.
+  - Simon's room is still the weakest: 15 colours do not hold both its
+    fire and the sky in its doorway, and each is wrong in most choices,
+    as it was before. The host's picture of the room has the sky blue
+    and the fire peach. In `tests/room.txt` on an ST in Hatari the sky
+    is still pale green, and the fire is peach with flecks of green,
+    where it was a yellow before.
+  - The same weight for every other sprite (8 counts) brings the fire
+    back and loses the sky, and at 12 the portrait on the wall loses
+    its face.
+  - A checkerboard of two slots would not help: no two of the 16 have
+    the sky or the fire between them.
 
 ### Sound
 

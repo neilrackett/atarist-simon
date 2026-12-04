@@ -45,6 +45,9 @@ typedef struct Quant {
     byte fresh[256];        /* colours drawn since the last update: the
                              * presenter sets one for each pixel it
                              * converts */
+    byte hero;              /* the first of the 16 colours that weigh
+                             * most at a choice, where they are shown
+                             * (Simon's); 0 for none */
     int y0, rows;           /* the picture's rows it chooses for */
     uint32 groups;          /* their 16-pixel groups, 20 a row */
 } Quant;

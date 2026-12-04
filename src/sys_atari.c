@@ -803,6 +803,8 @@ static void update_colours_st(const uint32 *groups)
     bool remapped = false;
     int h;
 
+    /* Simon is in the room, the upper half or the whole picture */
+    quant[0].hero = (byte)heroColours();
     for (h = 0; h < (split ? 2 : 1); h++) {
         switch (quant_update(&quant[h], logical, target_set ? target : NULL,
                              colours_changed, groups[h], _screenSurface.pixels)) {

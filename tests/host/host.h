@@ -17,6 +17,7 @@ typedef struct HostOptions {
     bool st;                /* pictures through the ST's quantiser */
     bool samples;           /* pretend to be a DMA machine */
     bool check_marks;       /* report screen writes left unmarked */
+    bool state;             /* beside each picture, what it was made of */
     bool trace_events;
     bool trace_palette;
     bool trace_sound;

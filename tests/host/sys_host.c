@@ -160,6 +160,66 @@ static void st_colours(void)
     }
 }
 
+/* beside a picture, for measuring it (-i): NAME.idx the screen's
+ * logical colours, a byte a pixel, and then the 256 colours; NAME.txt
+ * the sprites shown (id, zone, bank, where and how big), whether an ST
+ * splits the picture, and each half's choice (the slots, the colours
+ * they are, each colour's slot and weight) */
+static void host_dump_state(const char *name)
+{
+    char path[512];
+    const VgaSprite *vsp;
+    FILE *f;
+    int h, i;
+
+    snprintf(path, sizeof(path), "%s/%s.idx", host.out_dir, name);
+    f = fopen(path, "wb");
+    if (f == NULL) {
+        warning("cannot write %s", path);
+        return;
+    }
+    fwrite(shown, 1, sizeof(shown), f);
+    fwrite(logical, 1, sizeof(logical), f);
+    fclose(f);
+    snprintf(path, sizeof(path), "%s/%s.txt", host.out_dir, name);
+    f = fopen(path, "w");
+    if (f == NULL) {
+        warning("cannot write %s", path);
+        return;
+    }
+    for (vsp = _vgaSprites; vsp->id != 0; vsp++) {
+        const byte *file2 = _vgaBufferPointers[vsp->zoneNum].vgaFile2;
+        const uint16 *vlut = &_videoWindows[(vsp->windowNum & 0x7FFF) * 4];
+        int image = vsp->image, w = 0, ht = 0;
+
+        if (image < 0) {
+            image = (int)vcReadVar((uint)-image);
+        }
+        if (file2 != NULL && image != 0) {
+            w = read_be16(file2 + image * 8 + 6);
+            ht = file2[image * 8 + 5];
+        }
+        fprintf(f, "sprite %u zone %u bank %u window %u image %d at %d %d size %d %d "
+                "flags %u priority %u\n", vsp->id, vsp->zoneNum, vsp->palette,
+                vsp->windowNum & 0x7FFF, image, (vlut[0] * 2 + vsp->x - _scrollX) * 8,
+                vlut[1] + vsp->y - _scrollY, w, ht, vsp->flags, vsp->priority);
+    }
+    fprintf(f, "split %d\n", split);
+    for (h = 0; host.st && h < (split ? 2 : 1); h++) {
+        const Quant *q = &quant[h];
+
+        fprintf(f, "half %d used %d\n", h, q->used);
+        for (i = 0; i < 16; i++) {
+            fprintf(f, "slot %d rep %u rgb %u %u %u\n", i, q->rep[i], q->slot[i * 3],
+                    q->slot[i * 3 + 1], q->slot[i * 3 + 2]);
+        }
+        for (i = 0; i < 256; i++) {
+            fprintf(f, "colour %d slot %u weight %u\n", i, q->map[i], q->weight[i]);
+        }
+    }
+    fclose(f);
+}
+
 void host_dump(const char *name)
 {
     char path[512];
@@ -177,6 +237,9 @@ void host_dump(const char *name)
     if (f == NULL) {
         warning("cannot write %s", path);
         return;
+    }
+    if (host.state) {
+        host_dump_state(name);
     }
     fprintf(f, "P6\n320 200\n255\n");
     for (y = 0; y < 200; y++) {
@@ -312,6 +375,8 @@ void sys_present(void)
                           : cur_show && quant_gap(_screenSurface.pixels))) {
         set_split(!split);
     }
+    /* Simon is in the room, the upper half or the whole picture */
+    quant[0].hero = (byte)heroColours();
     for (h = 0; host.st && h < (split ? 2 : 1); h++) {
         Quant *const q = &quant[h];
         int r = quant_update(q, logical, target_set ? target : NULL,
