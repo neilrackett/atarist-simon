@@ -61,8 +61,8 @@ jobs:
               https://github.com/sidecartridge/atarist-toolkit-docker/releases/latest/download/install_atarist_toolkit_docker.sh
           bash "$RUNNER_TEMP/install_atarist_toolkit_docker.sh"
 
-      - name: Build STREGONE.TOS
-        # The Makefile's default target: dist/STREGONE.TOS, STDL's
+      - name: Build SIMON.TOS
+        # The Makefile's default target: dist/SIMON.TOS, STDL's
         # libcmini archive, and libcallcheck, which fails the build on
         # libgcc arithmetic that libcalls.allow does not allow
         run: stcmd make VERSION="$(git rev-parse --short HEAD)"

@@ -5,14 +5,14 @@
 # build.sh [SRC]
 #
 # Builds STregone into dist, the folder to copy to the Atari:
-# STREGONE.TOS and, in its DATA folder, the game's files.
+# SIMON.TOS and, in its DATA folder, the game's files.
 #
 #   1. Fetches STDL (extern/stdl, a submodule) if this clone lacks it.
 #   2. Checks, copies and converts the game's files from SRC (default:
 #      tmp/Simon1), the DOS CD version of Simon the Sorcerer, into
 #      dist/DATA (tools/convert.py). Without them it builds the program
 #      alone, and says so.
-#   3. Compiles STREGONE.TOS with the m68k-atari-mint cross compiler
+#   3. Compiles SIMON.TOS with the m68k-atari-mint cross compiler
 #      through stcmd (atarist-toolkit-docker); set CROSS=direct to run
 #      make with the compiler on the PATH instead.
 #

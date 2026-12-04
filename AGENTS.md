@@ -24,7 +24,7 @@ things are.
   not a test fixture. `dist/`, `build/` and `tmp/` are ignored for this
   reason.
 - **Folders**: build artifacts in `build/`; only what the Atari needs in
-  `dist/` (`STREGONE.TOS`, and the game's files in `dist/DATA`); the CD's
+  `dist/` (`SIMON.TOS`, and the game's files in `dist/DATA`); the CD's
   files in `tmp/Simon1`, TOS images in `tmp/tos`, test runs in
   `tmp/runs`. Nothing points at other checkouts on Neil's computer:
   ScummVM is cited by its repository,
@@ -65,7 +65,7 @@ things are.
 
 ```
 ./build.sh                       # check and copy tmp/Simon1, then compile
-STCMD_NO_TTY=1 stcmd make        # compile dist/STREGONE.TOS only (agents, CI)
+STCMD_NO_TTY=1 stcmd make        # compile dist/SIMON.TOS only (agents, CI)
 make data                        # the game's files into dist/DATA, on the host
 ```
 
@@ -262,9 +262,9 @@ compare with ScummVM's.
   for each line's speech to end. Where it is not heard (a plain ST, or
   speech turned off) it is timed by its length in `SPEECH.IDX`, unheard.
   `_subtitles` stays off for English, as in AGOS; `_speechText` shows a
-  line's text where its speech is not heard, or where `STREGONE.CFG`
+  line's text where its speech is not heard, or where `SIMON.CFG`
   asks for subtitles. AGOS's T and V do nothing on the English CD, so
-  `speech` and `subtitles` in `STREGONE.CFG` stand in for them.
+  `speech` and `subtitles` in `SIMON.CFG` stand in for them.
 - **A plain ST** has no DMA sound: no effects, the speech timed and its
   text shown where there is any. **There is little**: the English CD's
   scripts print 3,103 lines with their speech (opcode 162,
@@ -328,8 +328,8 @@ In order; each step ends running.
    Alt or Ctrl with a digit, to `SIMON1.001`.. beside the program,
    checked in Hatari on an ST, a TT and a Falcon (`tests/save.txt`).
    The keys are AGOS's, and an Atari's keypad - and + as well.
-   `STREGONE.CFG` sets the volumes, the speech and the subtitles
-   (`STREGONE.CFG.template`).
+   `SIMON.CFG` sets the volumes, the speech and the subtitles
+   (`SIMON.CFG.template`).
 6. **A release**: the picture, the workflows (`pr.yml`, and
    `release.yml`'s rolling `latest`: the program, its settings'
    template and the converter as `tools.zip`, never the game's data)

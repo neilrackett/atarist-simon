@@ -144,7 +144,7 @@ void warning(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void assert_bounds(bool ok, const char *file, int line);
 
 /* debug(level, ...) and debugC(channel, ...) are ScummVM's; only the
- * trace channels print, when STREGONE.CFG or the host's -t asks */
+ * trace channels print, when SIMON.CFG or the host's -t asks */
 enum {
     kDebugOpcode = 1,
     kDebugVGAOpcode,

@@ -25,7 +25,7 @@
 bool sys_init(void);
 void sys_quit(void);
 
-/* a line in the log: STREGONE.LOG on the Atari, stderr on the host */
+/* a line in the log: SIMON.LOG on the Atari, stderr on the host */
 void sys_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 /* milliseconds since the start (OSystem::getMillis) */

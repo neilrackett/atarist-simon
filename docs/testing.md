@@ -21,10 +21,10 @@ tools/test_hatari.sh intro ste megaste     # other machines
 make test                                  # build.sh, then intro
 ```
 
-Each run starts `dist/STREGONE.TOS` with `dist` as the drive, through
+Each run starts `dist/SIMON.TOS` with `dist` as the drive, through
 STDL's driver (`extern/stdl/tests/hatari/run.sh`), fast-forwarded
 (`FF=off` for real time). Its console's log (`console.txt`), the program's own
-`STREGONE.LOG` (`log.txt`) and the screenshots go to
+`SIMON.LOG` (`log.txt`) and the screenshots go to
 `tmp/runs/NAME-MACHINE`, and each machine's lines from STREGONE are shown
 with whether it passed.
 
@@ -35,7 +35,7 @@ A script is the driver's commands, one a line, with `#` comments:
 | Command | What it does |
 | --- | --- |
 | `waitfor TEXT` | waits until the console has printed TEXT |
-| `waitfile TEXT PATH` | waits until the file PATH holds TEXT; `@DIST@` is the drive, so `@DIST@/STREGONE.LOG` is the program's log |
+| `waitfile TEXT PATH` | waits until the file PATH holds TEXT; `@DIST@` is the drive, so `@DIST@/SIMON.LOG` is the program's log |
 | `sleep N` | waits N seconds |
 | `shot` | takes a screenshot |
 | `key VAL`, `keydown VAL`, `keyup VAL` | an ST scancode (0x01 is Esc); a key is `keydown`, `sleep 0.3`, `keyup`, as a press and release in one frame can be lost |
@@ -43,17 +43,17 @@ A script is the driver's commands, one a line, with `#` comments:
 | `text STR` | types STR |
 | `fifo hatari-shortcut recsound` | starts recording the sound, and stops it the second time; with `SOUND=on`, to `sound.wav` in the run's folder |
 | `expect TEXT` | not sent: the run passes only if the console has printed TEXT by its end |
-| `expectlog TEXT` | not sent: the run passes only if `STREGONE.LOG` holds TEXT by its end |
-| `cfg LINE` | not sent: a line of `dist/STREGONE.CFG` for the run, which is removed after it (`STREGONE.CFG.template` has the settings); a `STREGONE.CFG` of your own, and your save games, are kept aside and put back after the runs |
+| `expectlog TEXT` | not sent: the run passes only if `SIMON.LOG` holds TEXT by its end |
+| `cfg LINE` | not sent: a line of `dist/SIMON.CFG` for the run, which is removed after it (`SIMON.CFG.template` has the settings); a `SIMON.CFG` of your own, and your save games, are kept aside and put back after the runs |
 | `env NAME=VALUE` | not sent: the run's `FF` or `SOUND`, where the command line does not set it |
 
 ## The scripts
 
 | Script | What it checks |
 | --- | --- |
-| `intro` | the engine starts and plays the start of the intro, in 16 colours on an ST and 256 on a TT or a Falcon; `STREGONE.LOG` gives the memory left once it has started |
-| `room` | Esc skips the intro to the first room, Simon's, where the game shows the pointer; two pictures of it, and the frames' cost in `STREGONE.LOG` |
-| `sound` | the intro at its own speed, its sound recorded to `sound.wav` for 60 seconds: music on every machine, and on an STE, a TT or a Falcon effects and speech, which `STREGONE.LOG` counts (below) |
+| `intro` | the engine starts and plays the start of the intro, in 16 colours on an ST and 256 on a TT or a Falcon; `SIMON.LOG` gives the memory left once it has started |
+| `room` | Esc skips the intro to the first room, Simon's, where the game shows the pointer; two pictures of it, and the frames' cost in `SIMON.LOG` |
+| `sound` | the intro at its own speed, its sound recorded to `sound.wav` for 60 seconds: music on every machine, and on an STE, a TT or a Falcon effects and speech, which `SIMON.LOG` counts (below) |
 | `save` | Esc to the first room, then Alt and 1 saves the game and Ctrl and 1 loads it; the save is kept in the run's folder |
 | `profile` | Hatari's profile of the first room (below); not one of the tests |
 
@@ -62,8 +62,8 @@ default), `megaste`, `tt` or `falcon`, and `MONITOR=rgb` or `vga`.
 
 ## What a frame costs
 
-`profile = 1` in `STREGONE.CFG` (the `room` script sets it) has the
-program write a line to `STREGONE.LOG` every 10 seconds:
+`profile = 1` in `SIMON.CFG` (the `room` script sets it) has the
+program write a line to `SIMON.LOG` every 10 seconds:
 
 ```
 STREGONE:profile 10s: 64 frames, work 38.95ms a frame (most 153.95), 34 of 97 groups marked a frame, timer 128 of 201, 0 remaps of 0.00ms, idle 0ms
@@ -88,13 +88,13 @@ track is logged as it starts. Hatari's numbers compare one build with another; t
 do not say what a real machine's frame costs.
 
 To see where the time goes, Hatari's profiler needs the program with its
-symbols, which the build strips from `dist/STREGONE.TOS`:
+symbols, which the build strips from `dist/SIMON.TOS`:
 
 ```
-cp build/STREGONE.ELF dist/STREGONE.TOS
+cp build/SIMON.ELF dist/SIMON.TOS
 tools/test_hatari.sh profile st
 python3 tools/hatari_profile.py tmp/profile.txt
-rm dist/STREGONE.TOS && STCMD_NO_TTY=1 stcmd make     # stripped again
+rm dist/SIMON.TOS && STCMD_NO_TTY=1 stcmd make     # stripped again
 ```
 
 `hatari_profile.py` lists the functions that took the most cycles, each

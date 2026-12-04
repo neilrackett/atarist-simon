@@ -3,7 +3,7 @@
 
 name: Release
 
-# Rolling release: build STREGONE.TOS, replace the files on the "latest"
+# Rolling release: build SIMON.TOS, replace the files on the "latest"
 # release and move the lightweight "latest" tag onto the commit they were
 # built from. The release's title and notes are left as they are (`gh
 # release upload` touches assets only), and the assets' names stay the
@@ -71,7 +71,7 @@ jobs:
               https://github.com/sidecartridge/atarist-toolkit-docker/releases/latest/download/install_atarist_toolkit_docker.sh
           bash "$RUNNER_TEMP/install_atarist_toolkit_docker.sh"
 
-      - name: Build STREGONE.TOS
+      - name: Build SIMON.TOS
         # The Makefile's default target, as pr.yml builds it. The version
         # the program prints is this commit's, worked out here: git in
         # the container may refuse a checkout another user owns.
@@ -88,12 +88,12 @@ jobs:
 
       - name: Replace the files on the latest release
         # The program, its settings' template (copied beside it as
-        # STREGONE.CFG to change them) and the converter
+        # SIMON.CFG to change them) and the converter
         run: |
           gh release view latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
             || gh release create latest --repo "$GITHUB_REPOSITORY" --title "STregone" \
                  --notes "Rolling build of STregone, the Simon the Sorcerer engine for the Atari ST, TT and Falcon. No game data is included: tools.zip converts your own DOS CD's files (docs/building.md)."
-          gh release upload latest dist/STREGONE.TOS STREGONE.CFG.template tools.zip \
+          gh release upload latest dist/SIMON.TOS SIMON.CFG.template tools.zip \
             --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Move the latest tag onto this commit

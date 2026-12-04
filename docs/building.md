@@ -51,17 +51,17 @@ cd atarist-stregone
 
 `build.sh` fetches STDL (`extern/stdl`, a submodule) if the clone lacks
 it, checks and copies the game's files, and compiles
-`dist/STREGONE.TOS`; without `tmp/Simon1` it compiles the program alone.
+`dist/SIMON.TOS`; without `tmp/Simon1` it compiles the program alone.
 
 | Command | What it does |
 | --- | --- |
-| `STCMD_NO_TTY=1 stcmd make` | compiles `dist/STREGONE.TOS`, and STDL's libcmini archive into `build/stdl`, then checks for libgcc's arithmetic |
+| `STCMD_NO_TTY=1 stcmd make` | compiles `dist/SIMON.TOS`, and STDL's libcmini archive into `build/stdl`, then checks for libgcc's arithmetic |
 | `make data` | checks and copies the game's files into `dist/DATA` |
 | `make play` | `build.sh`, then the program in a Hatari window |
 | `make test` | `build.sh`, then the intro test in Hatari ([Testing](testing.md)) |
 | `make clean` | removes `build` and the program |
 
-`dist` holds only what the Atari needs: copy `STREGONE.TOS` and its
+`dist` holds only what the Atari needs: copy `SIMON.TOS` and its
 `DATA` folder to a folder on the Atari's hard disk.
 
 ## Releases
@@ -69,8 +69,8 @@ it, checks and copies the game's files, and compiles
 Two workflows build the program on GitHub, in the same toolkit's
 container. `pr.yml` checks that a pull request builds and that the
 converter starts. `release.yml` runs on every push to `main` that
-changes more than the docs: it builds `STREGONE.TOS`, packs `tools.zip`,
-and replaces both, with `STREGONE.CFG.template`, on the rolling
+changes more than the docs: it builds `SIMON.TOS`, packs `tools.zip`,
+and replaces both, with `SIMON.CFG.template`, on the rolling
 `latest` release, whose tag it then moves to the commit. Neither has the
 game's files, so neither runs the tests: those run in Hatari, on a
 computer with the CD's files ([Testing](testing.md)).

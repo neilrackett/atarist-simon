@@ -1,5 +1,5 @@
-# STREGONE.CFG: STregone's settings. Copy this file beside STREGONE.TOS
-# as STREGONE.CFG and change what you need; a setting left out keeps
+# SIMON.CFG: STregone's settings. Copy this file beside SIMON.TOS
+# as SIMON.CFG and change what you need; a setting left out keeps
 # its default, shown here. A line is "name = value", and # starts a
 # comment.
 
@@ -20,12 +20,12 @@ speech = 1
 # any (Simon's replies)
 subtitles = 0
 
-# 1: a line to STREGONE.LOG every 10 seconds of what the frames cost,
+# 1: a line to SIMON.LOG every 10 seconds of what the frames cost,
 # and of the sound mixed on a machine with DMA sound; 2: with each
 # choice of an ST's 16 colours as well
 profile = 0
 
-# 1: the logic's opcodes and subroutines to STREGONE.LOG, as ScummVM's
+# 1: the logic's opcodes and subroutines to SIMON.LOG, as ScummVM's
 # --debugflags=opcode,subroutine prints them
 trace = 0
 

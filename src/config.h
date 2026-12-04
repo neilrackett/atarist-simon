@@ -3,17 +3,17 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-/* config.h: STREGONE.CFG's settings (config.c reads them) */
+/* config.h: SIMON.CFG's settings (config.c reads them) */
 
 #ifndef STREGONE_CONFIG_H
 #define STREGONE_CONFIG_H
 
 typedef struct {
-    long profile;   /* 1: a line to STREGONE.LOG each 10 seconds of what
+    long profile;   /* 1: a line to SIMON.LOG each 10 seconds of what
                      * the frames cost; 2: and a line for each choice
                      * of an ST's colours */
     long trace;     /* 1: the logic's opcodes and subroutines to
-                     * STREGONE.LOG, as ScummVM's opcode,subroutine */
+                     * SIMON.LOG, as ScummVM's opcode,subroutine */
     long seed;      /* the random numbers' seed */
     long music_volume;  /* ScummVM's: 0-256, 0 off; 192 */
     long sfx_volume;    /* the effects': 0-256, 0 off; 192 */

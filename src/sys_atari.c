@@ -99,12 +99,12 @@ static int drawn_x[PAGES], drawn_y[PAGES], drawn_w[PAGES], drawn_h[PAGES];
 
 static FILE *logf;
 
-/* warnings and errors to STREGONE.LOG, with the trace when there is
+/* warnings and errors to SIMON.LOG, with the trace when there is
  * one (stdout, sent there by sys_init) */
 static void log_open(void)
 {
     if (logf == NULL) {
-        logf = trace_channels != 0 ? stdout : fopen("STREGONE.LOG", "w");
+        logf = trace_channels != 0 ? stdout : fopen("SIMON.LOG", "w");
     }
 }
 
@@ -209,7 +209,7 @@ bool sys_init(void)
     /* a trace (debug.c's debugN, to stdout) goes to a file: the console
      * would write over the picture */
     if (trace_channels != 0) {
-        freopen("STREGONE.LOG", "w", stdout);
+        freopen("SIMON.LOG", "w", stdout);
     }
 
     /* every page black, as the shadow is */
@@ -845,7 +845,7 @@ static void update_colours_st(const uint32 *groups)
     target_set = false;
 }
 
-/* the profile (STREGONE.CFG's profile = 1): each 10 seconds, the
+/* the profile (SIMON.CFG's profile = 1): each 10 seconds, the
  * frames shown, the presenter's work a frame and its most (converting,
  * the colours, the copies and the pointer: everything but the Flip's
  * wait), the groups converted, the VGA's timer runs against the 200

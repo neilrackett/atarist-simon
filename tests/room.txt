@@ -3,11 +3,11 @@
 #
 # room: Esc skips the intro to the first room, Simon's, where the game
 # shows the pointer and can be played; pictures of the room, and the
-# frames' cost in STREGONE.LOG
+# frames' cost in SIMON.LOG
 cfg profile = 2
 cfg seed = 1
 waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/STREGONE.LOG
+waitfile STREGONE:started @DIST@/SIMON.LOG
 sleep 3
 keydown 0x01
 sleep 0.3
@@ -32,7 +32,7 @@ sleep 2
 keydown 0x01
 sleep 0.3
 keyup 0x01
-waitfile STREGONE:pointer @DIST@/STREGONE.LOG
+waitfile STREGONE:pointer @DIST@/SIMON.LOG
 sleep 3
 shot
 sleep 3

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # STregone: a Simon the Sorcerer engine for the Atari ST, TT and Falcon.
 #
-#   STCMD_NO_TTY=1 stcmd make   dist/STREGONE.TOS, one program for every
+#   STCMD_NO_TTY=1 stcmd make   dist/SIMON.TOS, one program for every
 #                               machine (the default; the cross compiler is
 #                               in atarist-toolkit-docker's container)
 #   make data                   host: tmp/Simon1's files checked, copied and
@@ -21,7 +21,7 @@
 #   make clean
 #
 # dist holds only what the Atari needs, and doubles as Hatari's drive:
-# STREGONE.TOS and its DATA folder. The objects go in build. No game data
+# SIMON.TOS and its DATA folder. The objects go in build. No game data
 # is ever committed: dist, build and tmp are ignored.
 
 CROSS   = m68k-atari-mint-
@@ -57,8 +57,8 @@ LINK    = -nostdlib -L$(CMINI)/lib -Wl,--traditional-format \
 SRCS    = $(wildcard src/*.c)
 OBJS    = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
 
-PROG    = dist/STREGONE.TOS
-ELF     = $(BUILD)/STREGONE.ELF
+PROG    = dist/SIMON.TOS
+ELF     = $(BUILD)/SIMON.ELF
 
 .DEFAULT_GOAL := all
 .PHONY: all data play test host hosttest hostrooms libcallcheck clean FORCE

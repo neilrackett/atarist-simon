@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # intro: the engine starts and plays the start of the intro; pictures
-# of the Infocom logo, the title and the credits. STREGONE.LOG says
+# of the Infocom logo, the title and the credits. SIMON.LOG says
 # how much memory was left once the engine had started.
 waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/STREGONE.LOG
+waitfile STREGONE:started @DIST@/SIMON.LOG
 sleep 4
 shot
 sleep 4

@@ -6,7 +6,7 @@
 # loads it back; a picture after each
 cfg seed = 1
 waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/STREGONE.LOG
+waitfile STREGONE:started @DIST@/SIMON.LOG
 sleep 3
 keydown 0x01
 sleep 0.3
@@ -31,14 +31,14 @@ sleep 2
 keydown 0x01
 sleep 0.3
 keyup 0x01
-waitfile STREGONE:pointer @DIST@/STREGONE.LOG
+waitfile STREGONE:pointer @DIST@/SIMON.LOG
 sleep 3
 keydown 0x38
 keydown 0x02
 sleep 0.3
 keyup 0x02
 keyup 0x38
-waitfile Successfully saved @DIST@/STREGONE.LOG
+waitfile Successfully saved @DIST@/SIMON.LOG
 shot
 sleep 2
 keydown 0x1d

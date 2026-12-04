@@ -4,10 +4,10 @@
  */
 
 /*
- * config.c: STREGONE.CFG, beside the program. A setting a line, as
+ * config.c: SIMON.CFG, beside the program. A setting a line, as
  * `name = value`, with # for comments; a missing file or setting
  * leaves the default. What it says is in config.h, and the template,
- * STREGONE.CFG.template, has each setting and its default.
+ * SIMON.CFG.template, has each setting and its default.
  */
 
 #include <ctype.h>

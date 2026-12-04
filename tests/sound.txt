@@ -4,14 +4,14 @@
 # sound: the intro, recorded to sound.wav at the game's own speed: its
 # music on the YM2149 from the start, and on a machine with DMA sound
 # (tools/test_hatari.sh sound ste tt falcon) its effects from 20 seconds
-# and its speech from 23, which STREGONE.LOG's sound lines count. On an
+# and its speech from 23, which SIMON.LOG's sound lines count. On an
 # STE the intro runs slower than the game, so its speech comes later.
 env FF=off
 env SOUND=on
 cfg profile = 1
 cfg seed = 1
 waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/STREGONE.LOG
+waitfile STREGONE:started @DIST@/SIMON.LOG
 fifo hatari-shortcut recsound
 sleep 60
 fifo hatari-shortcut recsound

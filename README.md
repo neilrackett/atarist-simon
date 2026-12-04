@@ -41,14 +41,14 @@ STregone plays the game's own data, which isn't included here. You need
 the DOS CD version of Simon the Sorcerer, and Python 3 to convert its
 files on your computer.
 
-1. Download `STREGONE.TOS` and `tools.zip` from the
+1. Download `SIMON.TOS` and `tools.zip` from the
    [latest release](https://github.com/neilrackett/atarist-stregone/releases/tag/latest)
 1. Unzip `tools.zip`, then run `python3 convert.py CD DATA`, where `CD`
    is the folder with the game's files in it (see
    [Building](docs/building.md) for which); add `--no-speech` for a
    plain ST or a small disk
-1. Copy `STREGONE.TOS` and the `DATA` folder to a folder on your Atari's
-   hard disk and run `STREGONE.TOS`
+1. Copy `SIMON.TOS` and the `DATA` folder to a folder on your Atari's
+   hard disk and run `SIMON.TOS`
 
 To build it yourself, see [Build](#build).
 
@@ -70,8 +70,8 @@ the postcard in Simon's pocket. The keys, when it plays:
 | Ctrl and 1-0 | Quick load |
 | Ctrl and F | Fast mode |
 
-`STREGONE.CFG`, beside the program, sets the volumes, and turns the
-speech off or the subtitles on: `STREGONE.CFG.template` has each
+`SIMON.CFG`, beside the program, sets the volumes, and turns the
+speech off or the subtitles on: `SIMON.CFG.template` has each
 setting.
 
 ## System requirements
@@ -97,9 +97,9 @@ setting.
 1. Run `./build.sh` to check and convert the game's files and compile
    the engine; it also fetches
    [STDL](https://github.com/neilrackett/atarist-stdl), a submodule
-1. `STREGONE.TOS` and its `DATA` folder will be created in `dist`
+1. `SIMON.TOS` and its `DATA` folder will be created in `dist`
 
-`stcmd make` compiles the program alone, into `dist/STREGONE.TOS`. To
+`stcmd make` compiles the program alone, into `dist/SIMON.TOS`. To
 try it first, `make play` plays it in [Hatari](https://www.hatari-emu.org).
 
 ## Credits

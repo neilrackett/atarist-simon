@@ -11,13 +11,13 @@ release is tried on these, with the full `DATA` folder (speech and all):
 | TT | 2MB of ST-RAM and 4MB of TT-RAM |
 | Falcon | 4MB |
 
-Put `profile = 1` in `STREGONE.CFG` beside the program first, so that
-`STREGONE.LOG` records what each 10 seconds cost. Keep the log of each
+Put `profile = 1` in `SIMON.CFG` beside the program first, so that
+`SIMON.LOG` records what each 10 seconds cost. Keep the log of each
 machine, with its TOS and its hard disk driver.
 
 ## Starting
 
-- [ ] `STREGONE.TOS` starts, printing its version, and `STREGONE.LOG`
+- [ ] `SIMON.TOS` starts, printing its version, and `SIMON.LOG`
       says what it found: the screen's planes, the sound, and the
       memory left once it has started (`STREGONE:started`)
 - [ ] The intro's pictures and fades: 16 colours on an ST or an STE, 256
@@ -51,7 +51,7 @@ machine, with its TOS and its hard disk driver.
       its volume
 - [ ] S turns the effects off and on
 - [ ] F1, F2 and F3 change how long the text stays
-- [ ] `speech = 0` in `STREGONE.CFG`: the speech not heard, Simon's
+- [ ] `speech = 0` in `SIMON.CFG`: the speech not heard, Simon's
       replies shown as text; `subtitles = 1`: his replies' text shown
       while they are heard
 

@@ -8,19 +8,19 @@
 # falcon, with EmuTOS: 4MB on an ST and a Falcon, 2MB of ST-RAM and 4MB
 # of TT-RAM on a TT, as hatari.sh sets them up), through
 # STDL's driver, extern/stdl/tests/hatari/run.sh, with dist as the drive
-# and STREGONE.TOS started.
+# and SIMON.TOS started.
 #
 # A script is run.sh's commands, one a line (waitfor, waitfile, sleep,
 # shot, key, keydown, keyup, click, text, fifo), with # comments; @DIST@
 # is the drive (dist), for waitfile. Four kinds of line are not sent:
-# cfg lines are written to dist/STREGONE.CFG for the run (and it is
+# cfg lines are written to dist/SIMON.CFG for the run (and it is
 # removed after), env lines (env FF=off) set the run's environment where
 # the caller has not, expect names text the program's console must have
-# printed by the end, and expectlog text its STREGONE.LOG must hold. A
-# run passes when every one is found. Its console log, STREGONE.LOG,
+# printed by the end, and expectlog text its SIMON.LOG must hold. A
+# run passes when every one is found. Its console log, SIMON.LOG,
 # screenshots and save games go to tmp/runs/NAME-MACHINE, and with SOUND
 # on, what `fifo hatari-shortcut recsound` records, as sound.wav. A
-# STREGONE.CFG or save games already in dist are kept aside, and put
+# SIMON.CFG or save games already in dist are kept aside, and put
 # back after the runs.
 #
 # Environment: FF (fast-forward, default on), SOUND (off, the default,
@@ -33,7 +33,7 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 SCRIPT_FILE=$REPO/tests/$NAME.txt
 RUN=$REPO/extern/stdl/tests/hatari/run.sh
 [ -f "$SCRIPT_FILE" ] || { echo "No $SCRIPT_FILE" >&2; exit 2; }
-[ -f "$REPO/dist/STREGONE.TOS" ] || { echo "No build: run build.sh first." >&2; exit 2; }
+[ -f "$REPO/dist/SIMON.TOS" ] || { echo "No build: run build.sh first." >&2; exit 2; }
 
 # the commands, joined for run.sh; the expectations, one a line
 CMDS=$(grep -v '^[[:space:]]*\(#\|$\|expect \|expectlog \|cfg \|env \)' "$SCRIPT_FILE" \
@@ -59,7 +59,7 @@ put_back() {
 }
 put_back
 mkdir -p "$KEEP"
-find "$REPO/dist" -maxdepth 1 \( -iname 'simon1.[0-9][0-9][0-9]' -o -iname STREGONE.CFG \) \
+find "$REPO/dist" -maxdepth 1 \( -iname 'simon1.[0-9][0-9][0-9]' -o -iname SIMON.CFG \) \
   -exec mv {} "$KEEP/" \;
 trap put_back EXIT
 trap 'exit 130' INT TERM
@@ -74,10 +74,10 @@ for m in $MACHINES; do
     mkdir -p "$R"
     # Hatari records its sound where its configuration says
     printf '[Sound]\nszYMCaptureFileName = %s/sound.wav\n' "$R" > "$R/hatari.cfg"
-    rm -f "$REPO/dist/STREGONE.LOG" "$REPO/dist/STREGONE.CFG"
+    rm -f "$REPO/dist/SIMON.LOG" "$REPO/dist/SIMON.CFG"
     # save games, in whatever case Hatari's drive gave their names
     find "$REPO/dist" -maxdepth 1 -iname 'simon1.[0-9][0-9][0-9]' -delete
-    [ -n "$CFGS" ] && printf '%s\n' "$CFGS" > "$REPO/dist/STREGONE.CFG"
+    [ -n "$CFGS" ] && printf '%s\n' "$CFGS" > "$REPO/dist/SIMON.CFG"
     case $m in
       tt)     late="--memsize 2 --ttram 4 --addr24 off" ;;
       falcon) late="--memsize 4" ;;
@@ -86,14 +86,14 @@ for m in $MACHINES; do
     SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy HATARI=$HATARI TOS=$TOS \
       MACHINE=$m MONITOR=$MONITOR FF=${FF:-on} SOUND=${SOUND:-off} \
       EXTRA="--configfile $R/hatari.cfg" \
-      LATE="$late" "$RUN" "$NAME-$m" "$REPO/dist/STREGONE.TOS" 3 "$CMDS" \
+      LATE="$late" "$RUN" "$NAME-$m" "$REPO/dist/SIMON.TOS" 3 "$CMDS" \
       > "$R/run.txt" 2>&1
     OUT=$REPO/extern/stdl/tests/hatari/out
     cp "$OUT/$NAME-$m.log" "$R/console.txt" 2>/dev/null
     cp "$OUT/shots_$NAME-$m"/* "$R/" 2>/dev/null
-    cp "$REPO/dist/STREGONE.LOG" "$R/log.txt" 2>/dev/null
+    cp "$REPO/dist/SIMON.LOG" "$R/log.txt" 2>/dev/null
     find "$REPO/dist" -maxdepth 1 -iname 'simon1.[0-9][0-9][0-9]' -exec mv {} "$R/" \;
-    rm -f "$REPO/dist/STREGONE.CFG"
+    rm -f "$REPO/dist/SIMON.CFG"
     tr -d '\r' < "$R/console.txt" 2>/dev/null | grep 'STREGONE' | sed "s/^/$m: /"
     ok=1
     while IFS= read -r want; do
@@ -102,7 +102,7 @@ for m in $MACHINES; do
     done <<< "$EXPECTS"
     while IFS= read -r want; do
       [ -z "$want" ] && continue
-      grep -qF "$want" "$R/log.txt" 2>/dev/null || { echo "$m: missing \"$want\" in STREGONE.LOG"; ok=0; }
+      grep -qF "$want" "$R/log.txt" 2>/dev/null || { echo "$m: missing \"$want\" in SIMON.LOG"; ok=0; }
     done <<< "$EXPECTLOGS"
     grep 'STREGONE:\(started\|profile\)' "$R/log.txt" 2>/dev/null | sed "s/^/$m: /"
     if [ $ok = 1 ]; then echo "$m: pass ($R)"; else echo "$m: FAIL ($R)"; exit 1; fi

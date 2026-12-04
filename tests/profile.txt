@@ -3,12 +3,12 @@
 #
 # profile: Hatari's profile of 15 seconds of the first room, which Esc
 # reaches, in tmp/profile.txt for tools/hatari_profile.py. Run the build
-# with its symbols, build/STREGONE.ELF copied over dist/STREGONE.TOS
+# with its symbols, build/SIMON.ELF copied over dist/SIMON.TOS
 # (docs/testing.md), on one machine: tools/test_hatari.sh profile st
 cfg profile = 1
 cfg seed = 1
 waitfor STREGONE:ready
-waitfile STREGONE:started @DIST@/STREGONE.LOG
+waitfile STREGONE:started @DIST@/SIMON.LOG
 fifo hatari-debug symbols prg
 sleep 3
 keydown 0x01
@@ -34,7 +34,7 @@ sleep 2
 keydown 0x01
 sleep 0.3
 keyup 0x01
-waitfile STREGONE:pointer @DIST@/STREGONE.LOG
+waitfile STREGONE:pointer @DIST@/SIMON.LOG
 sleep 10
 fifo hatari-debug profile on
 sleep 15

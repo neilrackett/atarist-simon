@@ -10,11 +10,11 @@
  * Its console lines, said before the screen is taken and after it is
  * given back, are what the Hatari tests wait for: STREGONE:ready and
  * STREGONE:exit. Anything printed between would land on the picture,
- * so warnings and the trace go to STREGONE.LOG.
+ * so warnings and the trace go to SIMON.LOG.
  *
- * STREGONE.CFG, beside it, has its settings (config.h). Arguments, for
+ * SIMON.CFG, beside it, has its settings (config.h). Arguments, for
  * a run from a shell, override two: -t traces the logic's opcodes and
- * subroutines to STREGONE.LOG, as ScummVM's --debugflags=opcode,
+ * subroutines to SIMON.LOG, as ScummVM's --debugflags=opcode,
  * subroutine prints them; -s N seeds the random numbers.
  */
 
@@ -52,7 +52,7 @@ int main(int argc, char *argv[])
     char bad[40];
     int i;
 
-    config_read("STREGONE.CFG", bad, sizeof(bad));
+    config_read("SIMON.CFG", bad, sizeof(bad));
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-t") == 0) {
             config.trace = 1;
@@ -79,7 +79,7 @@ int main(int argc, char *argv[])
         return 1;
     }
     if (bad[0] != '\0') {
-        sys_log("STREGONE.CFG: \"%s\" is not a setting", bad);
+        sys_log("SIMON.CFG: \"%s\" is not a setting", bad);
     }
     free_memory(&st, &alt);
     sys_log("STREGONE:started, largest free block %ldK ST-RAM, %ldK alt-RAM", st, alt);

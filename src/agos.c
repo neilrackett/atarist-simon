@@ -27,7 +27,7 @@
 #endif
 
 /* ConfMan's settings, at ScummVM's defaults until agos_init takes
- * STREGONE.CFG's (config.h) */
+ * SIMON.CFG's (config.h) */
 static int cfg_music_volume = 192;
 static int cfg_sfx_volume = 192;
 static bool cfg_speech_mute;
