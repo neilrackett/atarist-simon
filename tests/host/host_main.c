@@ -18,7 +18,8 @@
  *     -e FILE   events from FILE (sys_host.c says how)
  *     -d MS     a picture every MS virtual milliseconds
  *     -o DIR    where the pictures go (default tmp/host)
- *     -q        pictures in an ST's 16 colours
+ *     -q        pictures in an STE's 16 colours
+ *     -Q        pictures in a plain ST's 16, of 8 levels a channel
  *     -i        beside each picture NAME.idx (its logical colours a
  *               byte a pixel, then the 256 colours) and NAME.txt (the
  *               sprites shown and an ST's choice), for measuring it
@@ -35,11 +36,12 @@
 #include "agos.h"
 #include "sys.h"
 #include "host.h"
+#include "quant.h"
 
 static void usage(void)
 {
     fprintf(stderr, "usage: simon [-t] [-v] [-V] [-s SEED] [-n MS] [-e FILE] "
-                    "[-d MS] [-o DIR] [-q] [-i] [-m] [-S] [-a] [-E] [-P] [-A]\n");
+                    "[-d MS] [-o DIR] [-q] [-Q] [-i] [-m] [-S] [-a] [-E] [-P] [-A]\n");
     exit(2);
 }
 
@@ -61,6 +63,9 @@ int main(int argc, char *argv[])
             trace_channels |= 1u << kDebugVGAScript;
         } else if (strcmp(a, "-q") == 0) {
             host.st = true;
+        } else if (strcmp(a, "-Q") == 0) {
+            host.st = true;
+            host.plain = true;
         } else if (strcmp(a, "-i") == 0) {
             host.state = true;
         } else if (strcmp(a, "-m") == 0) {
@@ -105,6 +110,7 @@ int main(int argc, char *argv[])
     if (!sys_init()) {
         return 1;
     }
+    quant_levels(host.plain ? 8 : 16);
     initState();
     if (agos_init() < 0) {
         return 1;

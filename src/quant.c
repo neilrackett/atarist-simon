@@ -19,13 +19,15 @@
  * colour 0, and shows every colour an ST shows as colour 0 does (a
  * room's own black). The sprites' colours weigh more than their
  * pixels, Simon's most (Quant.bonus): they are small, and what the
- * player watches. The slots are rounded to the STE's steps, where
- * STDL's registers would cut them down, a step darker. Measured on the
- * host's pictures of the first rooms (tests/host/rooms.txt), against the
- * median cut and k-means this replaced, the error a pixel is a fifth
- * less on the mean and a third less on the worst twentieth of the
- * pixels (CIELAB's delta E, 9.0 to 7.2 and 32 to 22); a new room's
- * choice takes about a tenth longer.
+ * player watches. The slots are rounded to the machine's levels, which
+ * STDL's registers take exactly: an STE's 16 a channel, or a plain ST's
+ * 8 (quant_levels), and chosen on those, as two colours an STE tells
+ * apart a plain ST may not. Measured on the host's pictures of the
+ * first rooms (tests/host/rooms.txt), against the median cut and
+ * k-means this replaced, the error a pixel is a fifth less on the mean
+ * and a third less on the worst twentieth of the pixels (CIELAB's delta
+ * E, 9.0 to 7.2 and 32 to 22); a new room's choice takes about a tenth
+ * longer.
  *
  * Weights are counts of pixels, at most 65535 a colour, so every
  * product is a 16 by 16 multiply: no 32-bit arithmetic calls on a
@@ -62,26 +64,52 @@ static inline int absdiff(int a, int b)
     return a > b ? a - b : b - a;
 }
 
-/* an 8-bit channel to the nearest of the STE's 16 steps, made at the
- * first choice: v to s where s * 17 is nearest v */
-static byte step16[256];
+/* the levels a channel can take, as the 8 bits STDL's registers take
+ * for each: an STE's 16, and a plain ST's 8, which reads only the top
+ * three of an STE's four bits */
+static const byte ste_levels[16] = {
+    0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255
+};
+static const byte st_levels[8] = { 0, 36, 73, 109, 146, 182, 219, 255 };
 
-static void make_steps(void)
+/* a channel to its nearest level, an STE's and a plain ST's, made at
+ * the first choice */
+static byte step16[256], step8[256];
+
+static void make_steps(byte *step, const byte *lev, int n)
 {
-    int v, s = 0;
+    int v, k = 0;
 
     for (v = 0; v < 256; v++) {
-        if (v > s * 17 + 8) {
-            s++;
+        if (k < n - 1 && v > ((lev[k] + lev[k + 1]) >> 1)) {
+            k++;
         }
-        step16[v] = (byte)s;
+        step[v] = (byte)k;
     }
+}
+
+/* the slots at a plain ST's 8 levels a channel (quant_levels) */
+static bool plain;
+
+void quant_levels(int n)
+{
+    plain = n == 8;
 }
 
 /* a colour's CIELAB, at the STE's steps */
 static inline const byte *lab_of(const byte *c)
 {
     return lab4096[(step16[c[0]] << 8) | (step16[c[1]] << 4) | step16[c[2]]];
+}
+
+/* the CIELAB of a colour as a slot shows it: at the STE's steps, or a
+ * plain ST's */
+static inline const byte *lab_shown(const byte *c)
+{
+    if (plain) {
+        return lab512[(step8[c[0]] << 6) | (step8[c[1]] << 3) | step8[c[2]]];
+    }
+    return lab_of(c);
 }
 
 /* the distance of two CIELAB colours: the channels' differences added
@@ -91,12 +119,18 @@ static inline unsigned labdist(const byte *a, const byte *b)
     return (unsigned)(absdiff(a[0], b[0]) + absdiff(a[1], b[1]) + absdiff(a[2], b[2]));
 }
 
-/* a slot's colour rounded to the STE's steps */
+/* a slot's colour rounded to the levels the machine shows */
 static inline void round_slot(byte *s)
 {
-    s[0] = (byte)(step16[s[0]] * 17);
-    s[1] = (byte)(step16[s[1]] * 17);
-    s[2] = (byte)(step16[s[2]] * 17);
+    if (plain) {
+        s[0] = st_levels[step8[s[0]]];
+        s[1] = st_levels[step8[s[1]]];
+        s[2] = st_levels[step8[s[2]]];
+    } else {
+        s[0] = ste_levels[step16[s[0]]];
+        s[1] = ste_levels[step16[s[1]]];
+        s[2] = ste_levels[step16[s[2]]];
+    }
 }
 
 /* distance between two colours, the green weighted most, as the eye
@@ -110,27 +144,35 @@ static inline __attribute__((always_inline)) uint32 dist(const byte *a, const by
     return (r << 1) + r + (g << 2) + (bl << 1);
 }
 
-/* the slot nearest a colour, in CIELAB: L* first, as it differs most,
- * and a slot left as soon as its partial sum is no better than the
- * best. slab holds the slots' CIELAB. */
-static int nearest(const Quant *q, const byte (*slab)[3], const byte *c)
+/* the slot nearest a colour, in CIELAB: the distance squared, L*
+ * counted twice (it is stored doubled, so its square is halved), L*
+ * first, as it differs most, and a slot left as soon as its partial sum
+ * is no better than the best. slab holds the slots' CIELAB. Squared,
+ * not the channels' differences added, the host's pictures of the first
+ * rooms came nearer: on an STE the mean delta E from 5.8 to 5.6, the
+ * worst twentieth of the room's pixels from 28 to 25. L* counted once,
+ * as CIELAB's delta E has it, measured the same, but lost the
+ * pentagram on the floor of Simon's room into the floor, and on a plain
+ * ST made its stone walls mauve; counted four times, the sky in its
+ * doorway went grey. */
+static int nearest(const Quant *q, const byte *const *slab, const byte *c)
 {
     const byte *l = lab_of(c);
-    unsigned best = 0xFFFFu;
+    uint32 best = 0xFFFFFFFFu;
     int i, n = 0;
 
     for (i = 0; i < q->used; i++) {
         const byte *s = slab[i];
-        unsigned d = (unsigned)absdiff(l[0], s[0]);
+        uint32 d = sq[absdiff(l[0], s[0])] >> 1;
 
         if (d >= best) {
             continue;
         }
-        d += (unsigned)absdiff(l[1], s[1]);
+        d += sq[absdiff(l[1], s[1])];
         if (d >= best) {
             continue;
         }
-        d += (unsigned)absdiff(l[2], s[2]);
+        d += sq[absdiff(l[2], s[2])];
         if (d < best) {
             best = d;
             n = i;
@@ -273,7 +315,7 @@ static int merge(byte *rep, uint32 *gw, int n, int to, const byte *rgb)
     int i, j, a, m = n;
 
     for (i = 0; i < n; i++) {
-        glab[i] = lab_of(&rgb[rep[i] * 3]);
+        glab[i] = lab_shown(&rgb[rep[i] * 3]);
     }
     for (i = 0; i < n; i++) {
         live[i] = (byte)i;
@@ -350,13 +392,15 @@ static int merge(byte *rep, uint32 *gw, int n, int to, const byte *rgb)
 void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
 {
     uint32 w[256], gw[CUT];
-    byte rep[CUT], slab[16][3];
+    byte rep[CUT];
+    const byte *slab[16];
     const byte *black;
     int i, k, nb;
 
     if (sq[2] == 0) {
         make_squares();
-        make_steps();
+        make_steps(step16, ste_levels, 16);
+        make_steps(step8, st_levels, 8);
     }
     for (i = 0; i < 256; i++) {
         w[i] = weight[i] > MAXW ? MAXW : weight[i];
@@ -381,9 +425,9 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
      * weighed here they took a second slot for the same black */
     boxes[0].n = 0;
     boxes[0].w = 0;
-    black = lab_of(rgb);
+    black = lab_shown(rgb);
     for (i = 1; i < 256; i++) {
-        if (w[i] != 0 && lab_of(&rgb[i * 3]) != black) {
+        if (w[i] != 0 && lab_shown(&rgb[i * 3]) != black) {
             boxes[0].c[boxes[0].n++] = (byte)i;
             boxes[0].w += w[i];
         }
@@ -487,12 +531,12 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
     for (i = 0; i < q->used; i++) {
         memcpy(&q->slot[i * 3], &rgb[q->rep[i] * 3], 3);
         round_slot(&q->slot[i * 3]);
-        memcpy(slab[i], lab_of(&q->slot[i * 3]), 3);
+        slab[i] = lab_shown(&q->slot[i * 3]);
     }
 
     q->map[0] = 0;
     for (i = 1; i < 256; i++) {
-        q->map[i] = (byte)nearest(q, (const byte (*)[3])slab, &rgb[i * 3]);
+        q->map[i] = (byte)nearest(q, slab, &rgb[i * 3]);
     }
     for (i = q->used; i < 16; i++) {
         q->slot[i * 3] = q->slot[i * 3 + 1] = q->slot[i * 3 + 2] = 0;
@@ -503,13 +547,16 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
 /* the last refusal's weights, for a trace */
 uint32 follow_all, follow_bad;
 
-/* far: a colour about two of an ST's 16 levels a channel from its slot
- * (3 + 4 + 2 times 32 squared) */
+/* far: a colour about two of an STE's 16 levels a channel from its
+ * slot's own (3 + 4 + 2 times 32 squared) */
 #define FAR (9u * 32u * 32u)
 
-/* the weight of the colours far from their slots, with all the weight
- * in *ALL */
-static uint32 far_weight(const Quant *q, const byte *rgb, const byte *slot, uint32 *all)
+/* the weight of the colours far from their slots' own (rep), as rgb
+ * has them, with all the weight in *ALL. The slots' own, not the slots
+ * rounded: on a plain ST's 8 levels the rounding alone put enough
+ * weight far for most of a fade's steps to be refused, each a new
+ * choice. */
+static uint32 far_weight(const Quant *q, const byte *rgb, uint32 *all)
 {
     uint32 bad = 0;
     int i;
@@ -520,7 +567,7 @@ static uint32 far_weight(const Quant *q, const byte *rgb, const byte *slot, uint
             continue;
         }
         *all += q->weight[i];
-        if (dist(&rgb[i * 3], &slot[q->map[i] * 3]) > FAR) {
+        if (dist(&rgb[i * 3], &rgb[q->rep[q->map[i]] * 3]) > FAR) {
             bad += q->weight[i];
         }
     }
@@ -544,7 +591,7 @@ static bool follow(Quant *q, const byte *rgb, bool force)
         round_slot(&slot[i * 3]);
     }
     if (!force) {
-        bad = far_weight(q, rgb, slot, &all);
+        bad = far_weight(q, rgb, &all);
         follow_all = all;
         follow_bad = bad;
         if (all == 0 || bad > q->far0 + (all >> 5)) {
@@ -742,7 +789,7 @@ static void choose_for(Quant *q, const byte *rgb, const byte *pixels, bool keep)
     if (old_used > 1) {
         keep_order(q, old, old_used);
     }
-    q->far0 = far_weight(q, rgb, q->slot, &all);
+    q->far0 = far_weight(q, rgb, &all);
     q->since = 0;
 }
 

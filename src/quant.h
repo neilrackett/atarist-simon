@@ -10,11 +10,12 @@
  * the 16 for what is on the screen, weighted by how many pixels show
  * each colour, and maps every logical colour onto one of them. Each of
  * the 16 is one of the logical colours, the heaviest of those it
- * stands for, rounded to the STE's 16 steps a channel. While the game
- * only fades those colours (AGOS darkens by taking the same amount off
- * every channel, and brightens by putting it back), quant_follow keeps
- * the map and moves the 16 with the colours they are, so nothing on
- * the screen has to be converted again: only the registers change.
+ * stands for, rounded to the machine's levels (an STE's 16 a channel,
+ * a plain ST's 8). While the game only fades those colours (AGOS
+ * darkens by taking the same amount off every channel, and brightens by
+ * putting it back), quant_follow keeps the map and moves the 16 with
+ * the colours they are, so nothing on the screen has to be converted
+ * again: only the registers change.
  *
  * An ST's picture can be split (STDL_OpenSplit): the room above line
  * QUANT_SPLIT and the panel below it get 16 colours each, a Quant for
@@ -34,8 +35,9 @@
 typedef struct Quant {
     byte map[256];          /* logical colour -> slot 0-15 */
     byte slot[16 * 3];      /* the slots' colours, 8 bits a channel,
-                             * each a multiple of 17: the STE's steps,
-                             * which STDL's registers take exactly */
+                             * each one of the machine's levels
+                             * (quant_levels), which STDL's registers
+                             * take exactly */
     byte rep[16];           /* the logical colour each slot is */
     byte ref[256 * 3];      /* the logical colours the map was made for */
     uint32 weight[256];     /* the weights it was made with */
@@ -64,6 +66,11 @@ typedef struct Quant {
  * Simon's room lost its face. */
 #define QUANT_HERO 24
 #define QUANT_SPRITE 6
+
+/* The levels a channel of the 16 can take: 16 (an STE's, a TT's or a
+ * Falcon's, and the default) or 8 (a plain ST's). Set before the first
+ * choice. */
+void quant_levels(int n);
 
 /* The rows of the picture q chooses for, y0 to y0 + rows - 1; it
  * chooses afresh at its next update. */

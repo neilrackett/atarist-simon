@@ -211,7 +211,7 @@ compare with ScummVM's.
   colours compared in CIELAB (`lab.h`, written by `tools/lab.py`),
   merged closest pair first with the squared distance times the smaller
   weight, each slot its group's heaviest colour rather than an average,
-  rounded to the STE's steps. A weighted median cut to 48 groups first
+  rounded to the machine's levels (below). A weighted median cut to 48 groups first
   keeps it quick on a 68000. On the host's pictures of the first rooms
   the mean delta E went from 9.0 to 7.2 and the worst twentieth's from
   32 to 22; in Hatari a new room's choice takes about a tenth longer.
@@ -276,6 +276,39 @@ compare with ScummVM's.
     from the original pixel by pixel, and a checkerboard nearer in two
     rooms of four where neighbouring pixels are blended. Left for
     later.
+- **A plain ST's 8 levels a channel**: STDL's registers take an STE's
+  four bits a channel, and a plain ST shows the top three. The 16 were
+  chosen on an STE's levels on every machine, so on a plain ST one or
+  two of each half's showed the same colour as another. The presenter
+  now tells the quantiser which it is (`quant_levels`, from STDL's
+  `is_ste`), and the slots are rounded to, merged on and compared at
+  the machine's own levels (`lab512` beside `lab4096`). The host shows
+  a plain ST's pictures with `-Q`.
+  - Changed with it: each colour goes to its nearest slot by the
+    CIELAB distance squared, L* counted twice, not by the channels'
+    differences added (`nearest`). And a fade is followed while the
+    colours are near their slots' own colours, not near the slots
+    rounded: on 8 levels the rounding alone refused most of a fade's
+    steps, each a new choice (58 in the host's first rooms, not 26).
+  - On 77 of the host's pictures of the first rooms (`make hostrooms`
+    with `-d 2500`), on a plain ST: the mean delta E went from 8.5 to
+    7.6, the room's worst twentieth from 31.0 to 26.7, and Simon's
+    pixels from 16.8 to 13.9. On an STE: 5.8 to 5.6, 28.5 to 25.4 and
+    11.3 to 10.9. The Amiga's first rooms on a plain ST: 6.1 to 5.8.
+    In Simon's room on a plain ST the walls are grey stone where they
+    were green, and the sky in the doorway is blue, in Hatari too; on
+    an STE the sky is blue where it was grey.
+  - L* counted once, as CIELAB's delta E counts it, measured the same,
+    but lost the pentagram on Simon's floor into the floor and on a
+    plain ST made his walls mauve. Counted four times, the sky went
+    grey.
+  - Each slot moved a level at a time while that brought the colours
+    nearer was tried too: on the host the mean went a further 2-3%
+    lower and the worst twentieth a tenth, but Simon's pixels on a
+    plain ST went from 13.7 to 15.5, and in Hatari two passes made an
+    ST's choice 1.1s on average where it is 0.7s. Left out.
+  - In Hatari an ST's choice takes 640ms on average in
+    `tests/room.txt`, where it took 615ms.
 
 ### Sound
 

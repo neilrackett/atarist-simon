@@ -198,6 +198,9 @@ bool sys_init(void)
         map[0][i] = map[1][i] = (byte)i;
     }
     quant_rows(&quant[0], 0, 200);
+    /* a plain ST shows 8 levels a channel, an STE (and a TT or a
+     * Falcon at 16 colours) 16 */
+    quant_levels(STDL_GetMachineInfo()->is_ste ? 16 : 8);
 
     shadow = (byte *)calloc(200, (size_t)sstride);
     shown = (byte *)calloc(200, 320);

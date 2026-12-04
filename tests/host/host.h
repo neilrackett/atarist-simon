@@ -15,6 +15,7 @@ typedef struct HostOptions {
     uint32 dump_every;      /* a picture every so many ms; 0 none */
     const char *out_dir;    /* where pictures go */
     bool st;                /* pictures through the ST's quantiser */
+    bool plain;             /* and a plain ST's 8 levels, not an STE's 16 */
     bool samples;           /* pretend to be a DMA machine */
     bool check_marks;       /* report screen writes left unmarked */
     bool state;             /* beside each picture, what it was made of */

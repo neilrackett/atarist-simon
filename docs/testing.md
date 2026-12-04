@@ -115,7 +115,8 @@ make host                                  # build/host/simon
 make hosttest                              # 125 seconds, seed 1, the trace in tmp/host/trace.txt
 make hostrooms                             # the first rooms played, pictures in tmp/host/rooms
 build/host/simon -n 30000 -d 250        # a picture every quarter second, in tmp/host
-build/host/simon -q -n 30000 -d 250     # the same in an ST's 16 colours
+build/host/simon -q -n 30000 -d 250     # the same in an STE's 16 colours
+build/host/simon -Q -n 30000 -d 250     # and in a plain ST's
 ```
 
 Time there is virtual: it moves only when the engine waits, so a run
@@ -139,8 +140,9 @@ a grid of points with `move` and `dump`, and compare the sentence line
 | `-n MS` | quits at MS virtual milliseconds |
 | `-e FILE` | plays the events in FILE, a line each, the time in milliseconds first: `move X Y`, `click X Y`, `rclick X Y`, `key CODE [CH]`, `altkey CODE` and `ctrlkey CODE` (with Alt or Ctrl held), `dump NAME` (a picture) and `quit` |
 | `-d MS`, `-o DIR` | a picture every MS milliseconds, into DIR |
-| `-q` | pictures in an ST's colours, through the quantiser: 16 for the room and 16 for the panel below it where an ST splits the screen |
-| `-i` | beside each picture, what it was made of: `NAME.idx` (its logical colours, a byte a pixel, then the 256 colours) and `NAME.txt` (the sprites shown, with their zones and banks, and with `-q` each half's slots and every colour's slot and weight) |
+| `-q` | pictures in an STE's colours, through the quantiser: 16 for the room and 16 for the panel below it where an ST splits the screen |
+| `-Q` | the same at a plain ST's 8 levels a channel, which the quantiser chooses for there, not an STE's 16 |
+| `-i` | beside each picture, what it was made of: `NAME.idx` (its logical colours, a byte a pixel, then the 256 colours) and `NAME.txt` (the sprites shown, with their zones and banks, and with `-q` or `-Q` each half's slots and every colour's slot and weight) |
 | `-m` | reports any screen write the engine did not mark |
 | `-S` | pretends to have DMA sound: effects, and the speech heard; it is timed by its length in `SPEECH.IDX` either way |
 | `-a` | plays the Amiga's version, from `dist/DATA/OCS`; the CD's is played otherwise, or the Amiga's where there is no CD's. `tests/host/rooms.txt` plays its first rooms too, as its rooms and its panel are where the CD's are |

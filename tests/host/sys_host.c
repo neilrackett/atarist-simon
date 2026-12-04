@@ -142,6 +142,9 @@ void sys_delay_tick(uint32 ms, uint32 tick)
 
 /* --- pictures ----------------------------------------------------------- */
 
+/* a plain ST's 8 levels, as 8 bits */
+static const byte st8[8] = { 0, 36, 73, 109, 146, 182, 219, 255 };
+
 static void st_colours(void)
 {
     int h, i;
@@ -151,11 +154,13 @@ static void st_colours(void)
 
         for (i = 0; i < 256; i++) {
             const byte *s = &q->slot[q->map[i] * 3];
+            int k;
 
-            /* the ST's 3 bits a channel, an STE's 4: show 4 */
-            shown_st[h][i * 3] = (byte)((s[0] & 0xF0) | (s[0] >> 4));
-            shown_st[h][i * 3 + 1] = (byte)((s[1] & 0xF0) | (s[1] >> 4));
-            shown_st[h][i * 3 + 2] = (byte)((s[2] & 0xF0) | (s[2] >> 4));
+            /* an STE's 4 bits a channel, or a plain ST's top 3 of them */
+            for (k = 0; k < 3; k++) {
+                shown_st[h][i * 3 + k] = host.plain ? st8[s[k] >> 5]
+                                                    : (byte)((s[k] & 0xF0) | (s[k] >> 4));
+            }
         }
     }
 }
