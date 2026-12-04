@@ -193,34 +193,42 @@ compare with ScummVM's.
     split's interrupts (1.2% of an ST, STDL's SPLITCHK). A half where
     nothing was drawn costs its quantiser nothing (`quant_update`), or
     the panel's would have added 1.7ms a frame.
-- **Simon weighs more than his pixels**, as Conrad does in the same
-  port, but far less. Simon is zone 11's sprites, drawn in bank 2 in
-  every room (`heroColours`). Each of his colours on the screen counts
-  128 pixels more (`HERO`), about 0.3% of the room. At twice that the
-  room's error was back to what it was without; Conrad's share would be
-  some 650.
+- **The sprites weigh more than their pixels**, as Conrad does in the
+  same port, but far less. A sprite's colours are its bank's, and each
+  of them on the screen counts more at a choice (`spriteBonus`,
+  `Quant.bonus`): Simon's (zone 11's, bank 2 in every room) 24 counts,
+  as 192 pixels would be, and another sprite's 6. Bank 0's sprites are
+  scenery in the room's own colours, and get nothing. Conrad's share
+  would be some 650.
   - Changed with it: a room's own black no longer takes a second slot
     beside colour 0's, which left each half 14 colours besides black,
     not 15; and the median cut weighs a group's spread squared, not as
     it is.
-  - On the host's pictures (`make hostrooms`, `-q`), the mean delta E
-    of Simon's own pixels went from 19.0 to 12.4. In the village his
-    robe was brown and is purple again (37 to 13).
-  - The whole picture's mean went from 5.9 to 5.6, the room's from 7.3
-    to 6.9 and the panel's from 3.0 to 3.1.
+  - Simon's alone, at 16: on the host's pictures (`make hostrooms`,
+    `-q`) the mean delta E of his own pixels went from 19.0 to 12.4, and
+    in the village his robe was brown and is purple again (37 to 13).
+    The whole picture's mean went from 5.9 to 5.6, the room's from 7.3
+    to 6.9.
+  - The other sprites' too, and Simon's at 24: the shopkeepers' hair is
+    blue and orange again, not grey, and the fire in Simon's room
+    yellow (25.6 to 15.6). The other sprites' pixels went from 11.9 to
+    10.8, Simon's from 12.4 to 11.2, and the room's mean from 6.9 to
+    7.0. The cost is the sky in Simon's doorway, which went grey (15.7
+    to 27.6); on an ST in Hatari (`tests/room.txt`) it was pale green
+    either way, and the fire there is yellow where it was pale with
+    green, and the portrait has its face back.
+  - Made fresh on 77 of the host's screens, the choices agree less:
+    the room's mean 7.04 to 7.23, the other sprites' 13.4 to 12.8, the
+    fire wrong (delta E over 20) in 41% of them where it was 68%.
+  - At 8 for the other sprites Simon's robe took the shopkeeper's blue,
+    and at 12 the portrait in Simon's room lost its face.
   - In Hatari an ST's choice takes no longer than before: about 650ms
-    on average in `tests/room.txt`, either way.
-  - Simon's room is still the weakest: 15 colours do not hold both its
-    fire and the sky in its doorway, and each is wrong in most choices,
-    as it was before. The host's picture of the room has the sky blue
-    and the fire peach. In `tests/room.txt` on an ST in Hatari the sky
-    is still pale green, and the fire is peach with flecks of green,
-    where it was a yellow before.
-  - The same weight for every other sprite (8 counts) brings the fire
-    back and loses the sky, and at 12 the portrait on the wall loses
-    its face.
-  - A checkerboard of two slots would not help: no two of the 16 have
-    the sky or the fire between them.
+    on average in `tests/room.txt`.
+  - Dither was tried on the host's pictures with the 16 as they are
+    chosen (a checkerboard, 2x2 Bayer and blue noise): each is further
+    from the original pixel by pixel, and a checkerboard nearer in two
+    rooms of four where neighbouring pixels are blended. Left for
+    later.
 
 ### Sound
 

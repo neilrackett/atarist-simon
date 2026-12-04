@@ -28,6 +28,7 @@
 
 #include "agos.h"
 #include "sys.h"
+#include "quant.h"
 
 byte *getBackBuf(void)
 {
@@ -115,20 +116,24 @@ static void copyWindow4(byte *dst0, const byte *src0, uint pitch, int sx, int sy
     }
 }
 
-/* STregone's own, for an ST's choice of its 16 colours (quant.h): the
- * first of Simon's 16 colours while he is shown, or 0. His pictures
- * are zone 11's, and a sprite's colours are its bank's (palette * 16
- * and the pixel, drawImage_init): bank 2 in every room. */
-uint heroColours(void)
+/* STregone's own, for an ST's choice of its 16 colours (quant.h): what
+ * each bank's colours weigh more, for the sprites shown. A sprite's
+ * colours are its bank's (palette * 16 and the pixel, drawImage_init).
+ * Simon's pictures are zone 11's, in bank 2 in every room; bank 0's
+ * sprites are scenery in the room's own colours, and get nothing. */
+void spriteBonus(byte *bonus)
 {
     const VgaSprite *vsp;
 
+    memset(bonus, 0, 16);
     for (vsp = _vgaSprites; vsp->id != 0; vsp++) {
-        if (vsp->zoneNum == 11) {
-            return (uint)(vsp->palette & 15) << 4;
+        uint bank = vsp->palette & 15;
+        uint b = vsp->zoneNum == 11 ? QUANT_HERO : bank != 0 ? QUANT_SPRITE : 0;
+
+        if (vsp->image != 0 && b > bonus[bank]) {
+            bonus[bank] = (byte)b;
         }
     }
-    return 0;
 }
 
 /* AGOSEngine::animateSprites, with Simon 1's branches */

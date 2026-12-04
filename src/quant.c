@@ -17,9 +17,9 @@
  * a 68000, a weighted median cut makes CUT groups first, each its
  * heaviest colour, and the merge takes those to 15; slot 0 is kept for
  * colour 0, and shows every colour an ST shows as colour 0 does (a
- * room's own black). Simon's colours weigh more than their pixels
- * (HERO): he is small, and what the player watches. The slots are
- * rounded to the STE's steps, where
+ * room's own black). The sprites' colours weigh more than their
+ * pixels, Simon's most (Quant.bonus): they are small, and what the
+ * player watches. The slots are rounded to the STE's steps, where
  * STDL's registers would cut them down, a step darker. Measured on the
  * host's pictures of the first rooms (tests/host/rooms.txt), against the
  * median cut and k-means this replaced, the error a pixel is a fifth
@@ -41,12 +41,6 @@
 #include "lab.h"
 
 #define MAXW 65535u
-
-/* what each of the hero's colours weighs besides its pixels: 16 counts,
- * as 128 pixels would be counted (quant_count takes one in eight). With
- * 8 Simon's robe still went brown outside the shop; 48 and more took
- * the room's mean error above what it was without */
-#define HERO 16u
 
 /* the squares of 0 to 255, made at the first choice */
 static uint16 sq[256];
@@ -370,13 +364,14 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
     memcpy(q->ref, rgb, sizeof(q->ref));
     memcpy(q->weight, w, sizeof(q->weight));
 
-    /* the hero's colours, where they are shown, weigh HERO more each:
-     * he is a few hundred pixels of a room and what the player watches */
-    if (q->hero != 0) {
-        for (i = q->hero; i < q->hero + 16; i++) {
-            if (w[i] != 0) {
-                w[i] = w[i] > MAXW - HERO ? MAXW : w[i] + HERO;
-            }
+    /* the sprites' colours, where they are shown, weigh their bank's
+     * bonus more each (quant.h): a few hundred pixels of a room, and
+     * what the player watches */
+    for (i = 1; i < 256; i++) {
+        uint b = q->bonus[i >> 4];
+
+        if (b != 0 && w[i] != 0) {
+            w[i] = w[i] > MAXW - b ? MAXW : w[i] + b;
         }
     }
 

@@ -1208,7 +1208,7 @@ void drawEdging(void);
 byte *getBackBuf(void);
 byte *getBackGround(void);
 void animateSprites(void);
-uint heroColours(void);             /* draw.c: Simon's, for an ST's 16 */
+void spriteBonus(byte *bonus);      /* draw.c: the sprites', for an ST's 16 */
 void dirtyClips(void);
 void dirtyClipCheck(int16 x, int16 y, int16 w, int16 h);
 void dirtyBackGround(void);

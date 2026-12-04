@@ -45,9 +45,10 @@ typedef struct Quant {
     byte fresh[256];        /* colours drawn since the last update: the
                              * presenter sets one for each pixel it
                              * converts */
-    byte hero;              /* the first of the 16 colours that weigh
-                             * most at a choice, where they are shown
-                             * (Simon's); 0 for none */
+    byte bonus[16];         /* what each colour of a bank shown weighs
+                             * more at a choice, in counts (quant_count
+                             * counts one pixel in eight): the sprites'
+                             * banks' (sprite_bonus) */
     int y0, rows;           /* the picture's rows it chooses for */
     uint32 groups;          /* their 16-pixel groups, 20 a row */
 } Quant;
@@ -55,6 +56,14 @@ typedef struct Quant {
 /* the panel's first line: the room (window 4) ends at line 133, and
  * lines 134 and 135 are black between it and the verbs */
 #define QUANT_SPLIT 135
+
+/* what each colour shown of Simon's bank, and of another sprite's,
+ * weighs more at a choice (Quant.bonus), in counts: 24 is as 192
+ * pixels would be counted. Simon's is more than the others', or the
+ * shopkeeper's blue took his robe. At 12 for the others the portrait in
+ * Simon's room lost its face. */
+#define QUANT_HERO 24
+#define QUANT_SPRITE 6
 
 /* The rows of the picture q chooses for, y0 to y0 + rows - 1; it
  * chooses afresh at its next update. */

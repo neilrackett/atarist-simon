@@ -376,7 +376,7 @@ void sys_present(void)
         set_split(!split);
     }
     /* Simon is in the room, the upper half or the whole picture */
-    quant[0].hero = (byte)heroColours();
+    spriteBonus(quant[0].bonus);
     for (h = 0; host.st && h < (split ? 2 : 1); h++) {
         Quant *const q = &quant[h];
         int r = quant_update(q, logical, target_set ? target : NULL,
