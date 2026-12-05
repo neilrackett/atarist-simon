@@ -52,7 +52,8 @@ Amiga's modules, for the YM2149, `MUS00.STM` to `MUS33.STM` (434K), and
 writes the modules themselves, unpacked, as `MUS00.MOD` to `MUS33.MOD`
 (833K), which an STE, a TT or a Falcon plays on its DMA sound.
 This version has no speech, its text shown instead, and no sound
-effects, as ScummVM plays it.
+effects of its own, as ScummVM plays it: its two, a dragon's breath and
+a door's creak, are in its tunes, and heard where the modules play.
 
 A set of disks may carry a file twice. Where the two copies differ, the
 converter keeps the original: some sets have a `TABLES05` patched past

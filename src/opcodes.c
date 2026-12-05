@@ -18,6 +18,7 @@
 #include <stdio.h>
 
 #include "agos.h"
+#include "config.h"
 #include "sys.h"
 
 /* Engine::quitGame: the engine is asked to quit, and shouldQuit()
@@ -823,6 +824,10 @@ void o_picture(void)
         return;
     }
 
+    if (mode == 4 && config.profile) {
+        /* a room's picture, in window 4: what the tests wait on */
+        sys_log("SIMON:room %u", vga_res);
+    }
     setWindowImageEx(mode, vga_res);
 }
 

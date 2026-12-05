@@ -1,0 +1,101 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# amigarooms: the Amiga's version's first rooms played with the mouse,
+# as tests/rooms.txt plays the CD's (EmuMD's Hatari), and the host the
+# Amiga's (make hostrooms with -a): its rooms and its panel are where
+# the CD's are. Esc skips the intro; Simon picks up the magnet, goes
+# Outside, uses the map to go to the village, opens the shop's door and
+# goes in, talks to the shopkeeper, and picks his first reply. A
+# picture at each step; each room's picture in SIMON.LOG (SIMON:room,
+# with profile on) is what the script waits for, and what it expects.
+cfg amiga = 1
+cfg profile = 1
+cfg seed = 1
+waitfor SIMON:ready
+waitfile SIMON:started @DIST@/SIMON.LOG
+sleep 3
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+sleep 2
+keydown 0x01
+sleep 0.3
+keyup 0x01
+waitfile SIMON:pointer @DIST@/SIMON.LOG
+sleep 3
+shot
+# Pick up, the magnet
+mouse 75 170
+lclick
+mouse 29 101
+lclick
+sleep 14
+shot
+# Walk to, Outside
+mouse 190 65
+lclick
+waitfile SIMON:room.3300 @DIST@/SIMON.LOG
+sleep 6
+shot
+# Use, the map
+mouse 160 170
+lclick
+mouse 220 158
+lclick
+waitfile SIMON:room.12700 @DIST@/SIMON.LOG
+sleep 4
+shot
+# the village
+mouse 35 97
+lclick
+waitfile SIMON:room.3000 @DIST@/SIMON.LOG
+sleep 12
+shot
+# Open, the door; Walk to, the door
+mouse 120 152
+lclick
+mouse 149 85
+lclick
+sleep 8
+mouse 149 85
+lclick
+waitfile SIMON:room.5400 @DIST@/SIMON.LOG
+sleep 8
+shot
+# Talk to, the shopkeeper
+mouse 20 188
+lclick
+mouse 150 65
+lclick
+sleep 15
+shot
+sleep 30
+shot
+# 1: Hard information. Got any?
+mouse 60 141
+lclick
+sleep 4
+shot
+expect SIMON: the Amiga's version
+expectlog SIMON:pointer
+expectlog SIMON:room 3300
+expectlog SIMON:room 12700
+expectlog SIMON:room 3000
+expectlog SIMON:room 5400

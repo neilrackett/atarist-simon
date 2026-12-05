@@ -109,8 +109,9 @@ which shares out the three voices: a drum (`BDrum`, `SnareDrum`,
 (`Organ_Maj_Root`, `String49_Min_1st_RBass`) a pad, a bass a bass, the
 rest a melody. Every tune plays on three of a module's four channels, as the YM2149
 has three voices.
-The two sound effects in it (`DRAGONBREATH`, `DoorCreak`) are left
-out. Each loops from its start, as ScummVM's player wraps at the end
+The two sound effects in them, `DRAGONBREATH` in tune 20 and
+`DoorCreak` in tune 26, are left out of the YM2149's: the modules play
+them. Each tune loops from its start, as ScummVM's player wraps at the end
 of the order list. `tools/mod2smf.py IN.mod OUT.mid --verbose` writes
 a module (unpacked) as a MIDI file, to listen to on the computer, and
 lists what it took each sample for.

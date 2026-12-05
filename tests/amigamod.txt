@@ -19,5 +19,5 @@ fifo hatari-shortcut recsound
 sleep 1
 shot
 expect SIMON: the Amiga's version
-expectlog SIMON: the Amiga's modules on the DMA at 12517Hz
+expectlog SIMON: the Amiga's modules on the DMA at 6258Hz
 expectlog SIMON:music 7, looped, a module

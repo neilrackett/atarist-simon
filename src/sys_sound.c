@@ -57,7 +57,10 @@
 #include "stream.h"
 
 #define RATE    12517
-#define MOD_RATE 12517          /* the modules' voices */
+#define MOD_RATE 6258           /* the modules' voices, at the DMA's
+                                 * lowest rate, to spare an STE's CPU;
+                                 * a Falcon, which has no 6258, plays
+                                 * them at 12517 */
 #define RING    8192            /* the DMA's loop, in ST-RAM: 0.65s */
 #define LEAD    1536            /* mixed ahead of the DMA: 123ms */
 #define RESTART 64              /* after a late VBL, mixing begins this

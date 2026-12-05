@@ -40,12 +40,35 @@ A script is the driver's commands, one a line, with `#` comments:
 | `shot` | takes a screenshot |
 | `key VAL`, `keydown VAL`, `keyup VAL` | an ST scancode (0x01 is Esc); a key is `keydown`, `sleep 0.3`, `keyup`, as a press and release in one frame can be lost |
 | `click` | a double left click |
+| `mouse X Y` | puts the pointer at X,Y in the game's 320x200: moves it to the top left corner, where it stops, and on from there; needs EmuMD's Hatari (below) |
+| `lclick`, `rclick` | presses the left or right button for a fifth of a second, where the pointer is; EmuMD's Hatari |
 | `text STR` | types STR |
 | `fifo hatari-shortcut recsound` | starts recording the sound, and stops it the second time; with `SOUND=on`, to `sound.wav` in the run's folder |
 | `expect TEXT` | not sent: the run passes only if the console has printed TEXT by its end |
 | `expectlog TEXT` | not sent: the run passes only if `SIMON.LOG` holds TEXT by its end |
 | `cfg LINE` | not sent: a line of `dist/SIMON.CFG` for the run, which is removed after it (`SIMON.CFG.template` has the settings); a `SIMON.CFG` of your own, and your save games, are kept aside and put back after the runs |
 | `env NAME=VALUE` | not sent: the run's `FF` or `SOUND`, where the command line does not set it |
+
+`waitfile` takes one word: a `.` stands for a space, as in
+`waitfile SIMON:room.3300 @DIST@/SIMON.LOG`.
+
+### The mouse
+
+Hatari's own scripts cannot move the mouse. The fork that
+[EmuMD](https://github.com/neilrackett/emumd) builds, Hatari 2.6.1 with
+a few changes, can: its command fifo takes `mousemove DX DY`,
+`leftdown` and `leftup`, which `mouse`, `lclick` and `rclick` are made
+into. Build it with EmuMD's `make hatari`, which puts it in
+`~/.cache/emumd/hatari-fork` (or under `$EMUMD_CACHE`). A script with
+any of the three runs in that one where `HATARI` is not set, and says
+so and stops where it is not built. The moves are relative, so `mouse`
+first moves the pointer 400 left and 300 up, where STDL holds it in
+the corner, waits for the program to take that, and then moves it to
+X,Y; give it time before `lclick`.
+
+With `profile = 1`, `SIMON.LOG` names each room's picture as it is
+shown (`SIMON:room 3300` is the outside of Simon's house): a script
+waits for one with `waitfile`, and expects one with `expectlog`.
 
 ## The scripts
 
@@ -58,6 +81,8 @@ A script is the driver's commands, one a line, with `#` comments:
 | `amiga` | the Amiga's version (`DATA/OCS`), chosen by `amiga = 1` in `SIMON.CFG`: two pictures of the intro, then Esc to Simon's room and two of it, with the frames' cost in `SIMON.LOG` |
 | `amigamusic` | the Amiga's version's intro at its own speed, its music, tune 7, recorded to `sound.wav` for 60 seconds: the YM2149's version on any machine (`modules = 0`) |
 | `amigamod` | the same on an STE, a TT or a Falcon with the module itself on the DMA sound, recorded for 30 seconds; a plain ST has no DMA sound |
+| `rooms` | the first rooms played with the mouse, as `tests/host/rooms.txt` plays them on the host: the magnet, outside, the map, the village, the shop, the shopkeeper and his first reply, a picture at each step; it waits for each room's picture and expects them in `SIMON.LOG`. EmuMD's Hatari |
+| `amigarooms` | the same clicks in the Amiga's version, whose rooms and panel are where the CD's are. EmuMD's Hatari |
 | `profile` | Hatari's profile of the first room (below); not one of the tests |
 
 `make play` plays the build in a window instead: `MACHINE=st`, `ste` (the
@@ -125,11 +150,11 @@ is the same every time, and as fast as the host can go. The pictures
 are PPM files of what the presenter would show, named by the
 millisecond.
 
-Hatari's scripts cannot move the mouse, so the interface is checked
-here. `tests/host/rooms.txt` (`make hostrooms`) plays the first rooms
-with the mouse: Simon picks up the magnet, goes outside, takes the map
-to the village, goes into the shop and talks to the shopkeeper, with a
-picture at each step. To find what can be clicked in a room, hover over
+`tests/host/rooms.txt` (`make hostrooms`) plays the first rooms with
+the mouse: Simon picks up the magnet, goes outside, takes the map to
+the village, goes into the shop and talks to the shopkeeper, with a
+picture at each step. `tests/rooms.txt` plays the same clicks in
+EmuMD's Hatari. To find what can be clicked in a room, hover over
 a grid of points with `move` and `dump`, and compare the sentence line
 (rows 131 to 140) of the pictures.
 

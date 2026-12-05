@@ -75,8 +75,9 @@ where `DATA\DOSCD` is there too):
       on an STE, a TT or a Falcon the module itself, which the log
       names (`a module`)
 - [ ] On an STE, a TT or a Falcon, listen to the modules: in time,
-      with no notes missing or out of tune; with `modules = 0` in
-      `SIMON.CFG`, the YM2149's version instead
+      with no notes missing or out of tune, and where tunes 20 and 26
+      play, a dragon's breath and a door's creak in them; with
+      `modules = 0` in `SIMON.CFG`, the YM2149's version instead
 - [ ] On an STE, Simon's room with the modules and with `modules = 0`:
       the log's `timer` with each
 - [ ] Esc skips the intro to Simon's room, with no copy protection's
