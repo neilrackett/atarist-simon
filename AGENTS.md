@@ -186,6 +186,18 @@ compare with ScummVM's.
   over them) and copies, of the box, only those that do. The pictures
   are ScummVM's as before: the host's frames are the same with it and
   without.
+- **The sprites drawn as they are unpacked**: AGOS unpacks each of a
+  packed sprite's columns into a buffer (`vc10_depackColumn`) and draws
+  the buffer. `drawVertImageCompressed` reads the runs and draws each
+  straight to the screen (`rle_draw`): a run of the transparent byte
+  costs an add, and the rows above and below the box are passed over a
+  run at a time (`rle_skip`). A flipped sprite is unpacked straight to
+  where AGOS's flip puts it (`vc10_uncompressFlip`), with no second
+  pass. The host's frames are the same. In Simon's room on an ST in
+  Hatari, while he stands, a sprite's drawing went from 129,000 cycles
+  to 59,000, a flipped one's unpacking from 52,000 to 32,000, and a
+  tick of the game from 481,000 to 317,000: 196 ticks of 200 in 10
+  seconds, where it was 164.
 - **The Amiga's pictures** are in its planes, five for 32 colours and
   four for the text, which AGOS converts to a byte a pixel each time it
   draws one (`convertAmigaImage`), and draws as 32 colours
@@ -399,10 +411,11 @@ In order; each step ends running.
    VGA trace is ScummVM's until speech decides a wait. The palette split
    is done (STDL v1.37.0). Still to do: an ST's speed. In Hatari (which
    compares builds, and does not budget a real ST's frame) a TT and a
-   Falcon run the first room at the game's speed and an ST at 65-85% of
-   it, and each new choice of an ST's colours stops it for about 1.3s;
-   the sprites' column loop (`drawVertImageCompressed`) and the
-   conversion take most of a frame (`tests/profile.txt`).
+   Falcon run the first room at the game's speed, and an ST at 98% of
+   it while Simon stands and about 80% where more moves; each new
+   choice of an ST's colours stops it for about 1.3s. The conversion
+   (`convert_rows`), the sprites, window 4's copy (`displayScreen`) and
+   the rows `memcpy` copies take most of a frame (`tests/profile.txt`).
 3. **The interface**: done as far as the first rooms, on the host
    (`tests/host/rooms.txt`, `make hostrooms`): Simon picks up the
    magnet, goes outside, takes the map to the village, opens the shop

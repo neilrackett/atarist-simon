@@ -639,21 +639,30 @@ static void pay(int p)
             {
                 const uint32 *s = (const uint32 *)(srow + (g << gshift));
                 uint32 *d = (uint32 *)(row + (g << gshift));
-                int k = n << (gshift - 2);  /* longs */
+                uint16 k = (uint16)(n << (gshift - 3));  /* pairs of longs */
 
-                /* a long at a time: memcpy's call and checks cost more
-                 * than a group of 8 bytes */
+                /* two longs at a time: memcpy's call and checks cost
+                 * more than a group of 8 bytes */
                 if (doubled) {
                     uint32 *d2 = (uint32 *)((byte *)d + sstride);
 
                     do {
                         *d2++ = *s;
                         *d++ = *s++;
-                    } while (--k);
-                } else {
-                    do {
+                        *d2++ = *s;
                         *d++ = *s++;
                     } while (--k);
+                } else {
+                    /* gcc makes offsets and adds of this, 82 cycles a
+                     * pair, where these are 50 */
+                    __asm__ volatile(
+                        "   subq.w  #1,%2\n"
+                        "1: move.l  (%0)+,(%1)+\n"
+                        "   move.l  (%0)+,(%1)+\n"
+                        "   dbra    %2,1b\n"
+                        : "+a"(s), "+a"(d), "+d"(k)
+                        :
+                        : "cc", "memory");
                 }
             }
             g += n;

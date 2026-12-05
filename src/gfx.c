@@ -177,12 +177,19 @@ void decodeRow(byte *dst, const byte *src, uint16 width, uint16 pitch)
     }
 }
 
+/* a byte's two pixels the other way round */
+#define SWAP_PIXELS(b) ((byte)(((b) >> 4) | ((b) << 4)))
+
+/* AGOS unpacks the columns a row below the buffer's top, then flips
+ * each row up into place. Here each column is unpacked straight to
+ * where the flip puts it, its pixels swapped: the same rows, without a
+ * second pass over every byte. */
 byte *vc10_uncompressFlip(const byte *src, uint16 w, uint16 h)
 {
-    byte *dst, *dstPtr, *srcPtr;
+    byte *dst, *dstPtr;
     byte color;
     int8 cur = -0x80;
-    uint i, w_cur;
+    uint w_cur;
 
     w *= 8;
     w_cur = w;
@@ -192,7 +199,7 @@ byte *vc10_uncompressFlip(const byte *src, uint16 w, uint16 h)
     do {
         uint h_cur = h;
 
-        dst = dstPtr;
+        dst = --dstPtr;
 
         if (cur == -0x80)
             cur = *src++;
@@ -200,7 +207,8 @@ byte *vc10_uncompressFlip(const byte *src, uint16 w, uint16 h)
         for (;;) {
             if (cur >= 0) {
                 /* rle_same */
-                color = *src++;
+                color = SWAP_PIXELS(*src);
+                src++;
                 do {
                     *dst = color;
                     dst += w;
@@ -215,7 +223,8 @@ byte *vc10_uncompressFlip(const byte *src, uint16 w, uint16 h)
             } else {
                 /* rle_diff */
                 do {
-                    *dst = *src++;
+                    *dst = SWAP_PIXELS(*src);
+                    src++;
                     dst += w;
                     if (!--h_cur) {
                         if (++cur == 0)
@@ -227,22 +236,8 @@ byte *vc10_uncompressFlip(const byte *src, uint16 w, uint16 h)
             cur = *src++;
         }
     next_line:
-        dstPtr++;
+        ;
     } while (--w_cur);
-
-    srcPtr = dstPtr = _videoBuf1 + w;
-
-    do {
-        dst = dstPtr;
-        for (i = 0; i != w; ++i) {
-            byte b = srcPtr[i];
-            b = (b >> 4) | (b << 4);
-            *--dst = b;
-        }
-
-        srcPtr += w;
-        dstPtr += w;
-    } while (--h);
 
     return _videoBuf1;
 }
@@ -277,9 +272,7 @@ byte *vc10_flip(const byte *src, uint16 w, uint16 h)
     do {
         byte *dst = dstPtr;
         for (i = 0; i != w; ++i) {
-            byte b = src[i];
-            b = (b >> 4) | (b << 4);
-            *--dst = b;
+            *--dst = SWAP_PIXELS(src[i]);
         }
 
         src += w;
@@ -1161,83 +1154,249 @@ void drawVertImage(VC10_state *state)
     }
 }
 
+/* A flipped picture, unpacked by vc10_uncompressFlip, or one never
+ * packed: a byte two pixels, a row width * 8 bytes. The state's fields
+ * are taken into locals, as the byte stores could alias them, and with
+ * no palette offset a transparent byte is passed over whole. */
 void drawVertImageUncompressed(VC10_state *state)
 {
     const byte *src;
     byte *dst;
-    uint count;
+    uint w = state->draw_width, h = state->draw_height, pitch = state->surf_pitch;
+    uint stride = mulu16(state->width, 8);
+    byte pal = state->palette, mod = state->paletteMod;
+    bool opaque = (state->flags & kDFNonTrans) != 0;
 
-    src = state->srcPtr + (state->width * state->y_skip) * 8;
-    dst = state->surf_addr;
     state->x_skip *= 4;
+    src = state->srcPtr + mulu16(state->width, state->y_skip) * 8 + state->x_skip;
+    dst = state->surf_addr;
+    state->draw_height = 0;
 
     do {
-        for (count = 0; count != state->draw_width; count++) {
-            byte color;
-            color = (src[count + state->x_skip] / 16) + state->paletteMod;
-            if ((state->flags & kDFNonTrans) || color)
-                dst[count * 2] = color | state->palette;
-            color = (src[count + state->x_skip] & 15) + state->paletteMod;
-            if ((state->flags & kDFNonTrans) || color)
-                dst[count * 2 + 1] = color | state->palette;
+        uint count;
+
+        if (mod == 0 && !opaque) {
+            for (count = 0; count != w; count++) {
+                byte b = src[count];
+
+                if (b != 0) {
+                    if (b >> 4)
+                        dst[count * 2] = (b >> 4) | pal;
+                    if (b & 15)
+                        dst[count * 2 + 1] = (b & 15) | pal;
+                }
+            }
+        } else {
+            for (count = 0; count != w; count++) {
+                byte color = (src[count] >> 4) + mod;
+
+                if (opaque || color)
+                    dst[count * 2] = color | pal;
+                color = (src[count] & 15) + mod;
+                if (opaque || color)
+                    dst[count * 2 + 1] = color | pal;
+            }
         }
-        dst += state->surf_pitch;
-        src += state->width * 8;
-    } while (--state->draw_height);
+        dst += pitch;
+        src += stride;
+    } while (--h);
 }
 
-/* The loops' counts, the palette and the pitch are taken into locals
- * first: the byte stores could alias the state, so gcc read them again
- * for every pixel. A transparent byte (two pixels) is passed over whole,
- * as most of a sprite's box is. */
-void drawVertImageCompressed(VC10_state *state)
+/* --- the packed columns, drawn as they are unpacked ------------------- */
+
+/* A picture's columns are packed as vc10_depackColumn unpacks them: a
+ * byte n, then n + 1 of the byte after it where n >= 0, or -n bytes as
+ * they are where n < 0, a run going on into the next column where it
+ * is longer. Rle is where that has got to: SRC, and A as the state's
+ * depack_cont has it, -0x80 when a run is done, or what is left of the
+ * run read last, n - k after k bytes of a repeated byte (SRC at that
+ * byte) and n + k after k bytes as they are. Unpacked straight to the
+ * screen, a run of the transparent byte costs an add, not a byte each
+ * unpacked into depack_dest and read back: in Simon's room on an ST
+ * the sprites' columns and their unpacking were a fifth of the
+ * profile. */
+typedef struct Rle {
+    const byte *src;
+    int a;
+} Rle;
+
+/* gcc would carry DST out of each loop below as DST + K * PITCH, a
+ * call to libgcc's 32-bit multiply for every run */
+#if defined(__m68k__) && !defined(__clang__)
+#define NO_FINAL_VALUES __attribute__((optimize("no-tree-scev-cprop")))
+#else
+#define NO_FINAL_VALUES
+#endif
+
+/* the next N bytes passed over */
+static void rle_skip(Rle *r, int n)
 {
-    uint w, h, dh, pitch;
+    const byte *src = r->src;
+    int a = r->a;
+
+    while (n != 0) {
+        int k;
+
+        if (a == -0x80)
+            a = (int8)*src++;
+        if (a >= 0) {
+            k = a + 1;
+            if (k > n) {
+                a -= n;
+                break;
+            }
+            src++;
+        } else {
+            k = -a;
+            if (k > n) {
+                src += n;
+                a += n;
+                break;
+            }
+            src += k;
+        }
+        n -= k;
+        a = -0x80;
+    }
+    r->src = src;
+    r->a = a;
+}
+
+/* K bytes the same, B, down from DST: each nibble ORed with PAL, and
+ * one of 0 left as it is unless OPAQUE */
+static byte *fill_column(byte *dst, byte b, int k, uint pitch, byte pal, bool opaque)
+{
+    byte hi = (byte)((b >> 4) | pal), lo = (byte)((b & 15) | pal);
+
+    if (opaque || ((b >> 4) && (b & 15))) {
+        do {
+            dst[0] = hi;
+            dst[1] = lo;
+            dst += pitch;
+        } while (--k);
+    } else if (b == 0) {
+        dst += mulu16((uint16)k, (uint16)pitch);
+    } else if (b >> 4) {
+        do {
+            dst[0] = hi;
+            dst += pitch;
+        } while (--k);
+    } else {
+        do {
+            dst[1] = lo;
+            dst += pitch;
+        } while (--k);
+    }
+    return dst;
+}
+
+/* K bytes as they are, from SRC down from DST, as fill_column */
+static byte *copy_column(byte *dst, const byte *src, int k, uint pitch, byte pal, bool opaque)
+{
+    if (opaque) {
+        do {
+            byte b = *src++;
+
+            dst[0] = (b >> 4) | pal;
+            dst[1] = (b & 15) | pal;
+            dst += pitch;
+        } while (--k);
+    } else {
+        do {
+            byte b = *src++;
+
+            if (b != 0) {
+                if (b >> 4)
+                    dst[0] = (b >> 4) | pal;
+                if (b & 15)
+                    dst[1] = (b & 15) | pal;
+            }
+            dst += pitch;
+        } while (--k);
+    }
+    return dst;
+}
+
+/* the next N bytes drawn down from DST */
+static void rle_draw(Rle *r, byte *dst, int n, uint pitch, byte pal, bool opaque)
+{
+    const byte *src = r->src;
+    int a = r->a;
+
+    while (n != 0) {
+        int k;
+
+        if (a == -0x80)
+            a = (int8)*src++;
+        if (a >= 0) {
+            byte b = *src;
+
+            k = a + 1;
+            if (k > n) {
+                a -= n;
+                k = n;
+            } else {
+                src++;
+                a = -0x80;
+            }
+            dst = fill_column(dst, b, k, pitch, pal, opaque);
+        } else {
+            k = -a;
+            if (k > n) {
+                a += n;
+                k = n;
+            } else {
+                a = -0x80;
+            }
+            dst = copy_column(dst, src, k, pitch, pal, opaque);
+            src += k;
+        }
+        n -= k;
+    }
+    r->src = src;
+    r->a = a;
+}
+
+/* Each column's rows above the box (y_skip) and below it passed over,
+ * the box's drawn: what vc10_depackColumn, column by column, and the
+ * loop over depack_dest drew. */
+NO_FINAL_VALUES void drawVertImageCompressed(VC10_state *state)
+{
+    Rle r;
+    uint w, pitch;
+    int above, rows, below;
     byte *dstPtr, pal;
+    bool opaque = (state->flags & kDFNonTrans) != 0;
 
     state->x_skip *= 4;             /* reached */
 
     state->dl = state->width;
     state->dh = state->height;
 
-    vc10_skip_cols(state);
+    /* vc10_skip_cols */
+    r.src = state->srcPtr;
+    r.a = state->depack_cont;
+    rle_skip(&r, (int)mulu16(state->x_skip, state->dh));
+    state->x_skip = 0;
 
     dstPtr = state->surf_addr;
-    if (!(state->flags & kDFNonTrans) && (state->flags & 0x40)) { /* reached */
+    if (!opaque && (state->flags & 0x40)) { /* reached */
         dstPtr += vcReadVar(252);
     }
     pal = state->palette;
     pitch = state->surf_pitch;
-    dh = state->draw_height;
+    above = state->y_skip;
+    rows = state->draw_height;
+    below = state->dh - above - rows;
     w = state->draw_width;
     do {
-        const byte *src = vc10_depackColumn(state);
-        byte *dst = dstPtr;
-
-        h = dh;
-        if (state->flags & kDFNonTrans) {
-            do {
-                byte colors = *src++;
-
-                dst[0] = (colors >> 4) | pal;
-                dst[1] = (colors & 15) | pal;
-                dst += pitch;
-            } while (--h);
-        } else {
-            do {
-                byte colors = *src++;
-
-                if (colors != 0) {
-                    if (colors >> 4)
-                        dst[0] = (colors >> 4) | pal;
-                    if (colors & 15)
-                        dst[1] = (colors & 15) | pal;
-                }
-                dst += pitch;
-            } while (--h);
-        }
+        rle_skip(&r, above);
+        rle_draw(&r, dstPtr, rows, pitch, pal, opaque);
+        rle_skip(&r, below);
         dstPtr += 2;
     } while (--w);
+    state->srcPtr = r.src;
+    state->depack_cont = (int8)r.a;
 }
 
 /* --- the screen ------------------------------------------------------- */
