@@ -8,7 +8,10 @@
  *
  * Music, on every machine: the track's YM2149 stream, MUSnn.STM in the
  * DATA folder (tools/gmf.py), loaded whole and played by STDL's replay
- * from the VBL.
+ * from the VBL. The Amiga's version, on a machine with DMA sound, plays
+ * its own ProTracker modules instead, MUSnn.MOD, on STDL's four voices
+ * (STDL_Module), which the DMA has to itself there: that version has no
+ * effects or speech. The voices are paused while no tune plays.
  *
  * Speech and effects, where the machine has DMA sound (an STE, a Mega
  * STE, a TT or a Falcon): the DMA loops an 8K ring in ST-RAM at
@@ -54,6 +57,7 @@
 #include "stream.h"
 
 #define RATE    12517
+#define MOD_RATE 12517          /* the modules' voices */
 #define RING    8192            /* the DMA's loop, in ST-RAM: 0.65s */
 #define LEAD    1536            /* mixed ahead of the DMA: 123ms */
 #define RESTART 64              /* after a late VBL, mixing begins this
@@ -96,6 +100,7 @@ static long speech_fd = -1;
 static int speech_file = -1;    /* the n of the SPEECHn.DAT open */
 
 static STDL_Music *music;
+static STDL_Module *module;     /* the Amiga's tune, on the voices */
 
 /* --- the VBL: the mix ------------------------------------------------- */
 
@@ -367,6 +372,26 @@ static bool effects_open(void)
     return true;
 }
 
+/* the Amiga's version, which has no effects or speech: its modules
+ * where they were converted and SIMON.CFG does not ask for the
+ * YM2149's, on the voices, paused until a tune */
+static void modules_open(void)
+{
+    long fd = config.modules != 0 ? open_data("MUS00.MOD") : -1;
+
+    if (fd < 0) {
+        sys_log("SIMON: music on the YM2149");
+        return;
+    }
+    Fclose((short)fd);
+    if (STDL_OpenVoices(MOD_RATE) < 0) {
+        warning("No DMA sound for the modules: %s", STDL_GetError());
+        return;
+    }
+    STDL_PauseVoices();
+    sys_log("SIMON: the Amiga's modules on the DMA at %dHz", MOD_RATE);
+}
+
 void sys_sound_init(void)
 {
     long fd;
@@ -376,8 +401,11 @@ void sys_sound_init(void)
         sys_log("SIMON: music on the YM2149; no DMA sound: no effects, speech timed");
         return;
     }
-    /* the files first: with neither (the Amiga's version has no
-     * effects or speech), no ring and no mixer in the VBL */
+    if (getPlatform() == kPlatformAmiga) {
+        modules_open();
+        return;
+    }
+    /* the files first: with neither, no ring and no mixer in the VBL */
     have_effects = effects_open();
     if (!have_effects) {
         effects_count = 0;
@@ -417,6 +445,7 @@ void sys_sound_init(void)
 void sys_sound_quit(void)
 {
     sys_music_stop();
+    STDL_CloseVoices();             /* the modules', where they were open */
     if (samples) {
         STDL_RemoveVBL(mix_vbl);
         STDL_StopSample();
@@ -472,6 +501,21 @@ void sys_music_play(uint track, bool loop)
 
     sys_music_stop();
     sys_sound_fill();
+    if (STDL_VoicesOpen()) {
+        snprintf(path, sizeof(path), "%sMUS%02u.MOD", data_dir, track);
+        module = STDL_LoadModule(path);
+        if (module != NULL) {
+            /* unconditionally, as STDL says: a pause asked for and not
+             * yet taken is cancelled */
+            STDL_ResumeVoices();
+            STDL_PlayModule(module, loop ? -1 : 1);
+            if (config.profile) {
+                sys_log("SIMON:music %u%s, a module", track, loop ? ", looped" : "");
+            }
+            return;
+        }
+        /* none: its YM2149 stream, below */
+    }
     snprintf(path, sizeof(path), "%sMUS%02u.STM", data_dir, track);
     music = STDL_LoadMusic(path);
     if (music == NULL) {
@@ -483,13 +527,18 @@ void sys_music_play(uint track, bool loop)
     }
     STDL_PlayMusic(music, loop ? -1 : 1);
     if (config.profile) {
-        sys_log("SIMON:music %u, %d frames%s", track, STDL_MusicLength(music),
-                loop ? ", looped" : "");
+        sys_log("SIMON:music %u%s, %d frames", track, loop ? ", looped" : "",
+                STDL_MusicLength(music));
     }
 }
 
 void sys_music_stop(void)
 {
+    if (module != NULL) {
+        STDL_FreeModule(module);    /* halted first */
+        module = NULL;
+        STDL_PauseVoices();
+    }
     if (music != NULL) {
         STDL_HaltMusic();
         STDL_FreeMusic(music);
@@ -497,19 +546,32 @@ void sys_music_stop(void)
     }
 }
 
-/* STDL's volume is 0-128 and outlives a track. It scales the YM2149's
- * volume registers, whose steps are already a few decibels each, so
- * AGOS's default, 192, is the music as converted (volume * 2/3, as
- * * 171 >> 8), and each 16 of AGOS's below it a little over a step */
+/* STDL's volumes are 0-128 and outlive a track. The music's scales the
+ * YM2149's volume registers, whose steps are already a few decibels
+ * each, so AGOS's default, 192, is the music as converted (volume *
+ * 2/3, as * 171 >> 8), and each 16 of AGOS's below it a little over a
+ * step. A module's, the same: 128 is its four channels at their full
+ * range together */
 void sys_music_volume(uint volume)
 {
     uint v = STDL_MulU16((uint16)(volume > 192 ? 192 : volume), 171) >> 8;
 
-    STDL_VolumeMusic(v > 128 ? 128 : (int)v);
+    STDL_VolumeMusic((int)v);       /* 128 at most: 192 * 171 >> 8 */
+    STDL_VolumeModule((int)v);
 }
 
 void sys_music_pause(bool pause)
 {
+    if (module != NULL) {
+        if (pause) {
+            STDL_PauseModule();
+            STDL_PauseVoices();
+        } else {
+            STDL_ResumeVoices();
+            STDL_ResumeModule();
+        }
+        return;
+    }
     if (music == NULL) {
         return;
     }

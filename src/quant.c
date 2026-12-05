@@ -408,14 +408,20 @@ void quant_choose(Quant *q, const byte *rgb, const uint32 *weight)
     memcpy(q->ref, rgb, sizeof(q->ref));
     memcpy(q->weight, w, sizeof(q->weight));
 
-    /* the sprites' colours, where they are shown, weigh their bank's
-     * bonus more each (quant.h): a few hundred pixels of a room, and
-     * what the player watches */
-    for (i = 1; i < 256; i++) {
-        uint b = q->bonus[i >> 4];
+    /* the sprites' colours, where they are shown, weigh their bonus
+     * more each (quant.h): a few hundred pixels of a room, and what the
+     * player watches. Asked for here, at a choice, not every frame: the
+     * Amiga's are found in the sprites' pictures */
+    if (q->bonus != NULL) {
+        byte bonus[256];
 
-        if (b != 0 && w[i] != 0) {
-            w[i] = w[i] > MAXW - b ? MAXW : w[i] + b;
+        q->bonus(bonus);
+        for (i = 1; i < 256; i++) {
+            uint b = bonus[i];
+
+            if (b != 0 && w[i] != 0) {
+                w[i] = w[i] > MAXW - b ? MAXW : w[i] + b;
+            }
         }
     }
 

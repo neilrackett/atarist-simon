@@ -3,8 +3,9 @@
 #
 # amiga: the Amiga's version (dist/DATA/OCS, which tools/convert.py makes
 # from its disks), chosen by SIMON.CFG where DATA has the CD's too.
-# Pictures of the intro, whose music is tune 7; then Esc skips it to the
-# first room, Simon's, and pictures of the room.
+# Pictures of the intro, whose music is tune 7 (the module on a TT or a
+# Falcon, its YM2149 version on an ST); then Esc skips it to the first
+# room, Simon's, and pictures of the room.
 cfg amiga = 1
 cfg profile = 1
 cfg seed = 1
@@ -36,4 +37,4 @@ sleep 3
 shot
 expect SIMON: the Amiga's version
 expectlog SIMON:pointer
-expectlog SIMON:music 7, 6144 frames, looped
+expectlog SIMON:music 7, looped

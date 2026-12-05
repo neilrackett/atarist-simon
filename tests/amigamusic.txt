@@ -3,11 +3,13 @@
 #
 # amigamusic: the Amiga version's intro, its music recorded to sound.wav
 # for 60 seconds at the game's own speed: tune 7, the module converted
-# for the YM2149 (tools/mod2smf.py). The Amiga's version has no effects
-# or speech.
+# for the YM2149 (tools/mod2smf.py), on any machine (modules = 0; the
+# module itself is tests/amigamod.txt). The Amiga's version has no
+# effects or speech.
 env FF=off
 env SOUND=on
 cfg amiga = 1
+cfg modules = 0
 cfg profile = 1
 cfg seed = 1
 waitfor SIMON:ready
@@ -18,4 +20,4 @@ fifo hatari-shortcut recsound
 sleep 1
 shot
 expect SIMON: the Amiga's version
-expectlog SIMON:music 7, 6144 frames, looped
+expectlog SIMON:music 7, looped, 6144 frames

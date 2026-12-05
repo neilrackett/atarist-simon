@@ -48,7 +48,9 @@ block, compares the files as for the CD, and writes them into
 `TBLLIST`, `STRIPPED.TXT` and the `TABLESnn` and `TEXTnn` files as they
 are, and the pictures and their scripts, packed on the disks, unpacked,
 `NNNT.PKD` to `NNNT.VGA` (9MB in all). Last it converts the music, the
-Amiga's modules, for the YM2149, `MUS00.STM` to `MUS33.STM` (434K).
+Amiga's modules, for the YM2149, `MUS00.STM` to `MUS33.STM` (434K), and
+writes the modules themselves, unpacked, as `MUS00.MOD` to `MUS33.MOD`
+(833K), which an STE, a TT or a Falcon plays on its DMA sound.
 This version has no speech, its text shown instead, and no sound
 effects, as ScummVM plays it.
 

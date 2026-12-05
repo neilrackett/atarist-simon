@@ -8,6 +8,10 @@
 # played where DATA has only one.
 amiga = 0
 
+# 1: the Amiga's version plays its own music, its ProTracker modules,
+# on an STE, a TT or a Falcon; 0: their YM2149 versions, as on an ST
+modules = 1
+
 # the music's volume, 0 to 256 (0 turns it off); + and - change it as
 # the game plays, and M turns it off and on
 music_volume = 192

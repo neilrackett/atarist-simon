@@ -47,10 +47,10 @@ typedef struct Quant {
     byte fresh[256];        /* colours drawn since the last update: the
                              * presenter sets one for each pixel it
                              * converts */
-    byte bonus[16];         /* what each colour of a bank shown weighs
-                             * more at a choice, in counts (quant_count
-                             * counts one pixel in eight): the sprites'
-                             * banks' (sprite_bonus) */
+    void (*bonus)(byte *b); /* fills b[256] at a choice with what each
+                             * colour shown weighs more, in counts
+                             * (quant_count counts one pixel in eight):
+                             * the sprites' (spriteBonus); NULL for none */
     int y0, rows;           /* the picture's rows it chooses for */
     uint32 groups;          /* their 16-pixel groups, 20 a row */
 } Quant;

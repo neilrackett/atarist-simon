@@ -41,7 +41,7 @@ static byte logical[256 * 3];
 static bool colours_changed;
 /* an ST's two halves, as sys_atari.c has them: [0] the picture above
  * the split, or all of it unsplit, [1] from the split down */
-static Quant quant[2];
+static Quant quant[2] = { { .bonus = spriteBonus } };  /* as sys_atari.c's */
 static bool split;
 static byte shown_st[2][256 * 3];   /* what an ST's registers show a colour as */
 static uint32 next_dump;
@@ -200,6 +200,20 @@ static void host_dump_state(const char *name)
                 "flags %u priority %u\n", vsp->id, vsp->zoneNum, vsp->palette,
                 vsp->windowNum & 0x7FFF, image, (vlut[0] * 2 + vsp->x - _scrollX) * 8,
                 vlut[1] + vsp->y - _scrollY, w, ht, vsp->flags, vsp->priority);
+        if (image != 0) {
+            /* the colours it shows, which an ST's choice weighs more
+             * (spriteBonus) */
+            uint base;
+            const uint32 m = spriteColours(vsp, &base);
+
+            fprintf(f, "colours %u", vsp->id);
+            for (i = 0; i < 32; i++) {
+                if (m & (1UL << i)) {
+                    fprintf(f, " %u", base + (uint)i);
+                }
+            }
+            fprintf(f, "\n");
+        }
     }
     fprintf(f, "split %d\n", split);
     for (h = 0; host.st && h < (split ? 2 : 1); h++) {
@@ -372,8 +386,6 @@ void sys_present(void)
                           : cur_show && quant_gap(_screenSurface.pixels))) {
         set_split(!split);
     }
-    /* Simon is in the room, the upper half or the whole picture */
-    spriteBonus(quant[0].bonus);
     for (h = 0; host.st && h < (split ? 2 : 1); h++) {
         Quant *const q = &quant[h];
         int r = quant_update(q, logical, target_set ? target : NULL,

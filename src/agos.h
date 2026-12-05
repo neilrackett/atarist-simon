@@ -1213,6 +1213,8 @@ void drawImage_init(int16 image, uint16 palette, int16 x, int16 y, uint16 flags)
 /* the Amiga's converted pictures whose planes are from FROM up to TO,
  * forgotten: they are changing, or their memory is taken (gfx.c) */
 void amigaCacheForget(const byte *from, const byte *to);
+/* the colours sprite VSP shows, a bit each from *BASE (gfx.c) */
+uint32 spriteColours(const VgaSprite *vsp, uint *base);
 void drawImage(VC10_state *state);
 void drawMaskedImage(VC10_state *state);
 void draw32ColorImage(VC10_state *state);
@@ -1235,7 +1237,7 @@ void drawEdging(void);
 byte *getBackBuf(void);
 byte *getBackGround(void);
 void animateSprites(void);
-void spriteBonus(byte *bonus);      /* draw.c: the sprites', for an ST's 16 */
+void spriteBonus(byte *bonus);      /* draw.c: the sprites' 256, for an ST's 16 */
 void dirtyClips(void);
 void dirtyClipCheck(int16 x, int16 y, int16 w, int16 h);
 void dirtyBackGround(void);

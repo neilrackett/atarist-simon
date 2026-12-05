@@ -22,6 +22,7 @@ Config config = {
     .music_volume = 192,
     .sfx_volume = 192,
     .speech = 1,
+    .modules = 1,
 };
 
 static char *trim(char *s)
@@ -52,6 +53,7 @@ static const struct {
     { "speech",       &config.speech       },
     { "subtitles",    &config.subtitles    },
     { "amiga",        &config.amiga        },
+    { "modules",      &config.modules      },
 };
 
 int config_read(const char *path, char *bad, int badlen)

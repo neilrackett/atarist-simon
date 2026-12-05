@@ -56,7 +56,8 @@ A script is the driver's commands, one a line, with `#` comments:
 | `sound` | the intro at its own speed, its sound recorded to `sound.wav` for 60 seconds: music on every machine, and on an STE, a TT or a Falcon effects and speech, which `SIMON.LOG` counts (below) |
 | `save` | Esc to the first room, then Alt and 1 saves the game and Ctrl and 1 loads it; the save is kept in the run's folder |
 | `amiga` | the Amiga's version (`DATA/OCS`), chosen by `amiga = 1` in `SIMON.CFG`: two pictures of the intro, then Esc to Simon's room and two of it, with the frames' cost in `SIMON.LOG` |
-| `amigamusic` | the Amiga's version's intro at its own speed, its music, tune 7, recorded to `sound.wav` for 60 seconds |
+| `amigamusic` | the Amiga's version's intro at its own speed, its music, tune 7, recorded to `sound.wav` for 60 seconds: the YM2149's version on any machine (`modules = 0`) |
+| `amigamod` | the same on an STE, a TT or a Falcon with the module itself on the DMA sound, recorded for 30 seconds; a plain ST has no DMA sound |
 | `profile` | Hatari's profile of the first room (below); not one of the tests |
 
 `make play` plays the build in a window instead: `MACHINE=st`, `ste` (the
@@ -142,7 +143,7 @@ a grid of points with `move` and `dump`, and compare the sentence line
 | `-d MS`, `-o DIR` | a picture every MS milliseconds, into DIR |
 | `-q` | pictures in an STE's colours, through the quantiser: 16 for the room and 16 for the panel below it where an ST splits the screen |
 | `-Q` | the same at a plain ST's 8 levels a channel, which the quantiser chooses for there, not an STE's 16 |
-| `-i` | beside each picture, what it was made of: `NAME.idx` (its logical colours, a byte a pixel, then the 256 colours) and `NAME.txt` (the sprites shown, with their zones and banks, and with `-q` or `-Q` each half's slots and every colour's slot and weight) |
+| `-i` | beside each picture, what it was made of: `NAME.idx` (its logical colours, a byte a pixel, then the 256 colours) and `NAME.txt` (the sprites shown, with their zones and banks and the colours each shows, which an ST's choice weighs more, and with `-q` or `-Q` each half's slots and every colour's slot and weight) |
 | `-m` | reports any screen write the engine did not mark |
 | `-S` | pretends to have DMA sound: effects, and the speech heard; it is timed by its length in `SPEECH.IDX` either way |
 | `-a` | plays the Amiga's version, from `dist/DATA/OCS`; the CD's is played otherwise, or the Amiga's where there is no CD's. `tests/host/rooms.txt` plays its first rooms too, as its rooms and its panel are where the CD's are |

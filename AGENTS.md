@@ -283,6 +283,25 @@ compare with ScummVM's.
     and at 12 the portrait in Simon's room lost its face.
   - In Hatari an ST's choice takes no longer than before: about 650ms
     on average in `tests/room.txt`.
+  - **The Amiga's sprites** have the same banks, but draw in the room's
+    32 colours, so there the colours each one's picture shows count
+    more, at the same 24 and 6. `spriteColours` gives the colours any
+    sprite shows: a bank's 16, or for the Amiga's pictures those
+    counted in the converted picture `amigaImage` keeps, the first time
+    a choice asks, and kept with it (or taken from its flipped twin's).
+    Its text is bank 12's, as the CD's.
+  - On 77 of the host's pictures of the Amiga's first rooms (`make
+    hostrooms` with `-a`), on an STE: the mean delta E of Simon's
+    pixels went from 9.5 to 7.9, the other sprites' from 6.3 to 5.6,
+    and the room's from 3.67 to 3.72. On a plain ST: Simon's from 11.7
+    to 10.7, the other sprites' from 11.0 to 10.9, the room's from 8.1
+    to 8.3 and its worst twentieth from 21.5 to 22.4. The shopkeepers'
+    hair is blue and orange again, Simon's face and trousers have their
+    colours back, and on an STE the fire in his room is yellow; on a
+    plain ST the sky in his doorway is a little greyer.
+  - In Hatari an ST's choices of more than 300ms in `tests/amiga.txt`
+    take 450ms on average, where they took 422. Counted at every
+    choice, not kept, they took 481.
   - Dither was tried on the host's pictures with the 16 as they are
     chosen (a checkerboard, 2x2 Bayer and blue noise): each is further
     from the original pixel by pixel, and a checkerboard nearer in two
@@ -326,9 +345,29 @@ compare with ScummVM's.
 
 - **Music** on the YM2149 everywhere: `STDL_LoadMusic` and
   `STDL_PlayMusic` of the track's STM, looped when the GMF says so (all
-  35 are). The Amiga's version plays its own tunes the same way, each
-  looped from its start, as ScummVM's ProTracker player wraps at the
-  end of the order list.
+  35 are). The Amiga's version plays its own tunes the same way on a
+  plain ST, each looped from its start, as ScummVM's ProTracker player
+  wraps at the end of the order list.
+- **The Amiga's modules themselves** on a DMA machine: STDL's module
+  player (`STDL_Module`, STDL v1.38.0) on its four voices at 12,517Hz
+  (`MOD_RATE`). `convert.py` writes each tune unpacked, `MUSnn.MOD`,
+  beside its `MUSnn.STM`; `sys_music_play` plays the module where
+  there is one and the voices are open, the STM where not. The voices
+  are opened only where there are neither effects nor speech, as the
+  Amiga's version has neither: the CD's ring would want the DMA too.
+  They are paused between tunes, and `modules = 0` in `SIMON.CFG`
+  plays the YM2149's instead.
+  - Recorded in Hatari on an STE, a TT and a Falcon
+    (`tests/amigamod.txt`): tune 7 with no gaps, and 84-89% of its rows
+    with notes heard within 30ms of where the module puts them. Its
+    level is near the YM2149's (rms 79% of it). Nobody has listened to
+    it yet.
+  - The cost is the voices' mixing. In Hatari, Simon's room on an STE,
+    ticks of 201 in 10 seconds: about 182 with the YM2149's tune, 186
+    with the module playing and its voices silent, 122-140 with it
+    heard, 150-158 at 6,258Hz. Left at 12,517Hz, the rate of the CD's
+    speech; a TT and a Falcon have the time to spare (3% of a TT in
+    STDL's `MODDEMO`).
 - The Amiga's floppy has **no speech or effects**: AGOS's `_speech` is
   off and `_subtitles` on there, its effects file NULL, and its zones
   have no sound files. With neither `EFFECTS.DAT` nor `SPEECH0.DAT`,
@@ -389,7 +428,9 @@ compare with ScummVM's.
   screens a byte a pixel, the presenter's planar copy and three pages,
   the music's track (46K at most), and on a DMA machine 41K for the
   sound (the ring and the two channels' buffers) where there are
-  effects or speech. The largest free
+  effects or speech, or for the Amiga's modules 25K for the voices
+  (their volume rows, a buffer each for short loops, and a 512-byte
+  ring in ST-RAM) and the tune's module, 47K at most. The largest free
   block once the engine has started, before the first track, in Hatari
   under EmuTOS (December 2026): ST 2282K of 3657K, Falcon 1674K of
   3316K, with 4MB; a TT with 2MB of ST-RAM and 4MB of TT-RAM 1295K of
@@ -446,10 +487,9 @@ In order; each step ends running.
 8. **The Amiga's version**: plays as far as the first rooms, on the
    host (`make hostrooms` with `-a`: the same clicks reach the shop)
    and in Hatari on an ST, a TT and a Falcon (`tests/amiga.txt`), with
-   its own music on the YM2149 (`tests/amigamusic.txt` records it).
-   Still to do: listening to the music's arrangement; comparing its
-   pictures with ScummVM's; playing it through.
-   Later: an STE, a TT or a Falcon could play the modules themselves
-   on the DMA sound, which the Amiga's version leaves free (it has no
-   speech or effects), as REminiscence's port plays Flashback's on an
-   STE; the YM2149's streams would stay for a plain ST.
+   its own music on the YM2149 on a plain ST
+   (`tests/amigamusic.txt` records it) and its modules on an STE, a TT
+   and a Falcon (`tests/amigamod.txt`). Still to do: listening to the
+   music, both the YM2149's arrangement and the modules; whether an
+   STE's modules are worth a third of its speed in a busy room;
+   comparing its pictures with ScummVM's; playing it through.

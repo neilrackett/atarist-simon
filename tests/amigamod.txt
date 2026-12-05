@@ -1,0 +1,23 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# amigamod: the Amiga version's intro on a machine with DMA sound, its
+# music the module itself (MUS07.MOD, tools/convert.py) on STDL's voices
+# rather than the YM2149's conversion, recorded to sound.wav for 30
+# seconds at the game's own speed. Run it on ste, tt or falcon: a plain
+# ST has no DMA sound, and plays the YM2149's (tests/amigamusic.txt).
+env FF=off
+env SOUND=on
+cfg amiga = 1
+cfg profile = 1
+cfg seed = 1
+waitfor SIMON:ready
+waitfile SIMON:started @DIST@/SIMON.LOG
+fifo hatari-shortcut recsound
+sleep 30
+fifo hatari-shortcut recsound
+sleep 1
+shot
+expect SIMON: the Amiga's version
+expectlog SIMON: the Amiga's modules on the DMA at 12517Hz
+expectlog SIMON:music 7, looped, a module

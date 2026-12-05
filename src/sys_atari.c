@@ -69,8 +69,9 @@ static int page;                /* the page being drawn */
 static byte logical[256 * 3];
 static bool colours_changed;
 /* an ST's two halves: [0] the picture above the split, or all of it
- * unsplit, [1] the picture from the split down */
-static Quant quant[2];
+ * unsplit, where the room and its sprites are, which weigh more there;
+ * [1] the picture from the split down */
+static Quant quant[2] = { { .bonus = spriteBonus } };
 static bool split;              /* two halves now */
 static bool split_refused;      /* STDL would not open it */
 static byte map[2][256];        /* logical colour -> the screen's */
@@ -815,8 +816,6 @@ static void update_colours_st(const uint32 *groups)
     bool remapped = false;
     int h;
 
-    /* Simon is in the room, the upper half or the whole picture */
-    spriteBonus(quant[0].bonus);
     for (h = 0; h < (split ? 2 : 1); h++) {
         switch (quant_update(&quant[h], logical, target_set ? target : NULL,
                              colours_changed, groups[h], _screenSurface.pixels)) {

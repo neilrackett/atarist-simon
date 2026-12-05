@@ -41,9 +41,11 @@ The Amiga OCS version (English, 32 colours, text and no speech):
 2. Copies its game file as GAMEPC, ICON.PKD as ICON.DAT, TBLLIST,
    STRIPPED.TXT and the TABLESnn and TEXTnn files, and unpacks its
    pictures and scripts, NNNT.PKD to NNNT.VGA (tools/amiga.py).
-3. Converts its music, the ProTracker modules NNtune, to YM2149
-   register streams, MUS00.STM and on, numbered as the game plays them
-   (tools/mod2smf.py, then STDL's stdlconv as for the CD).
+3. Unpacks its music, the ProTracker modules NNtune, as MUS00.MOD and
+   on, numbered as the game plays them, for a machine with DMA sound to
+   play as they are; and converts each to a YM2149 register stream,
+   MUS00.STM and on, for a plain ST (tools/mod2smf.py, then STDL's
+   stdlconv as for the CD).
 
 Needs only Python 3's standard library. A file is copied or converted
 again only when its source or this script changed, so a second run is
@@ -310,27 +312,34 @@ def ocs(src, out):
 
 def ocs_music(files, out, inputs):
     """The Amiga's tunes, NNtune (ProTracker modules, packed), as
-    MUSnn.STM in OUT: AGOS plays tune NN by its number (playModule)."""
+    MUSnn.MOD, unpacked, and MUSnn.STM in OUT: AGOS plays tune NN by its
+    number (playModule)."""
     here = [mod2smf.__file__, gmf.__file__,
             os.path.join(gmf.stdlconv_dir(), "stdlconv.py")]
     tunes = {}
     for n in files:
         if n.endswith("tune") and n[:-4].isdigit():
             tunes[int(n[:-4])] = n
-    outs = [os.path.join(out, "MUS%02d.STM" % k) for k in tunes]
+    outs = [os.path.join(out, "MUS%02d.%s" % (k, x)) for k in tunes
+            for x in ("MOD", "STM")]
     if not stale(outs, inputs + here):
         return
-    size = 0
+    size = mods = 0
     for k, n in sorted(tunes.items()):
+        mod = amiga.decrunch(files[n])
         try:
-            smf, seconds, loop = mod2smf.convert(amiga.decrunch(files[n]))
+            smf, seconds, loop = mod2smf.convert(mod)
         except ValueError as e:
             die("%s: %s" % (n, e))
         stm = gmf.smf_to_stm(smf, seconds, loop)
+        with open(os.path.join(out, "MUS%02d.MOD" % k), "wb") as f:
+            f.write(mod)
         with open(os.path.join(out, "MUS%02d.STM" % k), "wb") as f:
             f.write(stm)
         size += len(stm)
-    print("convert.py: %d tunes into MUSnn.STM, %dK" % (len(tunes), size // 1024))
+        mods += len(mod)
+    print("convert.py: %d tunes into MUSnn.MOD, %dK, and MUSnn.STM, %dK"
+          % (len(tunes), mods // 1024, size // 1024))
 
 
 def main(argv):

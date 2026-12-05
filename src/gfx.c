@@ -501,6 +501,9 @@ static byte *convertAmigaImage(VC10_state *state, bool compressed)
 typedef struct Cached {
     const byte *src;                    /* the planes, or NULL: forgotten */
     byte *data;                         /* the pixels, in the ring */
+    uint32 colours;                     /* a bit for each of the 32 its
+                                         * pixels show; 0 until asked
+                                         * (spriteColours) */
     byte key;                           /* how it was converted */
     int16 next;                         /* the next in its bucket, or -1 */
 } Cached;
@@ -519,6 +522,26 @@ static uint cacheHash(const byte *src)
 {
     uintptr_t a = (uintptr_t)src;
     return (uint)((a >> 3) ^ (a >> 9)) & (CACHE_BUCKETS - 1);
+}
+
+/* how a picture is drawn: its text's palette is 0xC0, bank 12 */
+static byte cacheKey(bool compressed, bool flip, bool text)
+{
+    return (compressed ? kCacheCompressed : 0) | (flip ? kCacheFlip : 0) |
+           (text ? kCacheText : 0);
+}
+
+/* the entry for SRC converted as KEY says, or -1 */
+static int16 cacheFind(const byte *src, byte key)
+{
+    int16 n;
+
+    for (n = cacheBucket[cacheHash(src)]; n != -1; n = cache[n].next) {
+        if (cache[n].src == src && cache[n].key == key) {
+            break;
+        }
+    }
+    return n;
 }
 
 static void cacheUnlink(uint16 n)
@@ -589,8 +612,7 @@ void amigaCacheForget(const byte *from, const byte *to)
 static const byte *amigaImage(VC10_state *state, bool compressed, bool flip)
 {
     const byte *src = state->srcPtr;
-    byte key = (compressed ? kCacheCompressed : 0) | (flip ? kCacheFlip : 0) |
-               (state->palette == 0xC0 ? kCacheText : 0);
+    const byte key = cacheKey(compressed, flip, state->palette == 0xC0);
     const byte *pixels;
     uint32 size;
     int16 n, *bucket;
@@ -611,11 +633,9 @@ static const byte *amigaImage(VC10_state *state, bool compressed, bool flip)
         }
     }
 
-    bucket = &cacheBucket[cacheHash(src)];
-    for (n = *bucket; n != -1; n = cache[n].next) {
-        if (cache[n].src == src && cache[n].key == key) {
-            return cache[n].data;
-        }
+    n = cacheFind(src, key);
+    if (n != -1) {
+        return cache[n].data;
     }
 
     pixels = convertAmigaImage(state, compressed);
@@ -630,13 +650,87 @@ static const byte *amigaImage(VC10_state *state, bool compressed, bool flip)
     }
     memcpy(at, pixels, size);
     n = (int16)((cacheOldest + cacheCount) & (CACHE_ENTRIES - 1));
+    bucket = &cacheBucket[cacheHash(src)];
     cacheCount++;
     cache[n].src = src;
     cache[n].data = at;
+    cache[n].colours = 0;
     cache[n].key = key;
     cache[n].next = *bucket;
     *bucket = n;
     return at;
+}
+
+/* the colours sprite VSP shows, a bit each from *BASE on, for an ST's
+ * choice of its 16 (spriteBonus). The CD's sprites, and the Amiga's
+ * text, draw in their bank's 16 (drawImage_init: palette * 16 and the
+ * pixel). The Amiga's pictures draw in the room's 32
+ * (draw32ColorImage), so their own are counted in the pixels the cache
+ * holds: none where it holds none, as a sprite bigger than the ring.
+ * Counted the first time a choice asks, and kept with the picture,
+ * or taken from its flipped twin's: counted at every choice, a picture
+ * of 100 by 100 pixels took 55ms of an ST each time */
+uint32 spriteColours(const VgaSprite *vsp, uint *base)
+{
+    const byte *file2 = _vgaBufferPointers[vsp->zoneNum].vgaFile2;
+    const byte *hdr, *src;
+    int image = vsp->image;
+    byte key;
+    int16 n, twin;
+
+    if (!(getFeatures() & GF_32COLOR) || vsp->palette == 12) {
+        *base = (uint)(vsp->palette & 15) << 4;
+        return 0xFFFF;
+    }
+    *base = 0;
+    if (file2 == NULL || cacheRing == NULL) {
+        return 0;
+    }
+    if (image < 0) {
+        image = (int)vcReadVar((uint)-image);
+    }
+    /* as drawImage_init reads the picture and amigaImage keys it */
+    hdr = file2 + image * 8;
+    src = file2 + readUint32Wrapper(hdr);
+    key = cacheKey((hdr[4] & 0x80) != 0,
+                   (vsp->flags & (kDFFlip | kDFCompressedFlip)) != 0, false);
+    n = cacheFind(src, key);
+    if (n == -1) {
+        return 0;
+    }
+    if (cache[n].colours == 0) {
+        twin = cacheFind(src, key ^ kCacheFlip);
+        if (twin != -1 && cache[twin].colours != 0) {
+            cache[n].colours = cache[twin].colours;
+        } else {
+            uint32 size = mulu16((uint16)(read_be16(hdr + 6) >> 4), hdr[5]) << 4;
+            const byte *p = cache[n].data;
+            byte seen[32];
+            uint32 m = 0;
+            int c;
+
+            if (size == 0) {
+                return 0;
+            }
+            memset(seen, 0, sizeof(seen));
+            size >>= 3;         /* whole groups of 16: 8 a pass */
+            do {
+                seen[*p++ & 31] = 1;
+                seen[*p++ & 31] = 1;
+                seen[*p++ & 31] = 1;
+                seen[*p++ & 31] = 1;
+                seen[*p++ & 31] = 1;
+                seen[*p++ & 31] = 1;
+                seen[*p++ & 31] = 1;
+                seen[*p++ & 31] = 1;
+            } while (--size);
+            for (c = 31; c >= 0; c--) {
+                m = (m << 1) | seen[c];
+            }
+            cache[n].colours = m;   /* never 0: a pixel at least */
+        }
+    }
+    return cache[n].colours;
 }
 
 /* --- the drawing ------------------------------------------------------ */

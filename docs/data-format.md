@@ -114,3 +114,10 @@ out. Each loops from its start, as ScummVM's player wraps at the end
 of the order list. `tools/mod2smf.py IN.mod OUT.mid --verbose` writes
 a module (unpacked) as a MIDI file, to listen to on the computer, and
 lists what it took each sample for.
+
+The converter writes each module unpacked too, as `MUSnn.MOD` (833K in
+all, 47K at most), for an STE, a TT or a Falcon to play itself on the
+DMA sound, with STDL's module player. All 32 are four-channel "M.K."
+modules of 31 samples, none longer than 64K, and use only ProTracker's
+effects 3, 5, C, D and F. A plain ST plays the STM, as does any
+machine with `modules = 0` in `SIMON.CFG`.

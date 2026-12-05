@@ -18,4 +18,4 @@ fifo hatari-shortcut recsound
 sleep 1
 shot
 expect SIMON:ready
-expectlog SIMON:music 7, 6912 frames, looped
+expectlog SIMON:music 7, looped, 6912 frames
