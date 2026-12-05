@@ -582,14 +582,8 @@ static uint32 far_weight(const Quant *q, const byte *rgb, uint32 *all)
 static bool follow(Quant *q, const byte *rgb, bool force)
 {
     uint32 all = 0, bad = 0;
-    byte slot[48];
     int i;
 
-    memcpy(slot, q->slot, sizeof(slot));
-    for (i = 0; i < q->used; i++) {
-        memcpy(&slot[i * 3], &rgb[q->rep[i] * 3], 3);
-        round_slot(&slot[i * 3]);
-    }
     if (!force) {
         bad = far_weight(q, rgb, &all);
         follow_all = all;
@@ -598,7 +592,10 @@ static bool follow(Quant *q, const byte *rgb, bool force)
             return false;
         }
     }
-    memcpy(q->slot, slot, sizeof(slot));
+    for (i = 0; i < q->used; i++) {
+        memcpy(&q->slot[i * 3], &rgb[q->rep[i] * 3], 3);
+        round_slot(&q->slot[i * 3]);
+    }
     return true;
 }
 

@@ -175,6 +175,18 @@ def encode_vlq(v):
     return bytes(reversed(out))
 
 
+def smf(events, ppq):
+    """A type 0 Standard MIDI File of EVENTS, (tick, bytes) in order, at
+    PPQ ticks a quarter note."""
+    body = bytearray()
+    prev = 0
+    for tick, ev in events:
+        body += encode_vlq(tick - prev) + ev
+        prev = tick
+    return (b"MThd" + struct.pack(">IHHH", 6, 0, 1, ppq)
+            + b"MTrk" + struct.pack(">I", len(body)) + body)
+
+
 def to_smf(data):
     """A GMF track as a type 0 Standard MIDI File for General MIDI, and
     its length in seconds (to the end of its data, where AGOS loops)."""
@@ -195,15 +207,7 @@ def to_smf(data):
         out.append((tick, ev))
     seconds += (end - last) * us / PPQN / 1e6
     out.append((end, bytes([0xFF, 0x2F, 0])))
-
-    body = bytearray()
-    prev = 0
-    for tick, ev in out:
-        body += encode_vlq(tick - prev) + ev
-        prev = tick
-    smf = (b"MThd" + struct.pack(">IHHH", 6, 0, 1, PPQN)
-           + b"MTrk" + struct.pack(">I", len(body)) + body)
-    return smf, seconds, loop
+    return smf(out, PPQN), seconds, loop
 
 
 def stdlconv_dir():
@@ -225,9 +229,9 @@ def stdlconv():
 
 
 def smf_to_stm(smf, seconds, loop=0.0):
-    """A Standard MIDI File as an STM for STDL_LoadMusic, and its
-    frames: SECONDS long, looping from LOOP seconds in. stdlconv plays
-    on half a second past the last event; the music loops at its end."""
+    """A Standard MIDI File as an STM for STDL_LoadMusic, SECONDS long,
+    looping from LOOP seconds in. stdlconv plays on half a second past
+    the last event; the music loops at its end."""
     conv = stdlconv()
     fd, path = tempfile.mkstemp(suffix=".mid")
     try:
@@ -241,13 +245,13 @@ def smf_to_stm(smf, seconds, loop=0.0):
     first = min(want - 1, int(loop * conv.TICK_HZ + 0.5))
     blob = conv.delta_encode(frames, (first,))
     head = b"STM1" + struct.pack(">HHHH", conv.TICK_HZ, len(frames), first, 0)
-    return head + bytes(blob), len(frames)
+    return head + bytes(blob)
 
 
 def stm(data):
-    """A GMF track as an STM for STDL_LoadMusic, and its frames. AGOS
-    loops it at the end of its data, from the start."""
-    smf, seconds, loop = to_smf(data)
+    """A GMF track as an STM for STDL_LoadMusic. AGOS loops it at the end
+    of its data, from the start."""
+    smf, seconds, _ = to_smf(data)
     return smf_to_stm(smf, seconds)
 
 
@@ -268,7 +272,7 @@ def main(argv):
             with open(os.path.join(argv[2], "MUS%02d.MID" % n), "wb") as f:
                 f.write(smf)
             with open(os.path.join(argv[2], "MUS%02d.STM" % n), "wb") as f:
-                f.write(stm(data)[0])
+                f.write(stm(data))
     return 0
 
 

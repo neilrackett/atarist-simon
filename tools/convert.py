@@ -133,9 +133,9 @@ def find(src, name):
     return None
 
 
-def md5_head(path):
+def head(path):
     with open(path, "rb") as f:
-        return hashlib.md5(f.read(5000)).hexdigest()
+        return f.read(5000)
 
 
 def sha256(path):
@@ -144,6 +144,21 @@ def sha256(path):
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
     return h.hexdigest()
+
+
+def is_version(v, first):
+    """Whether the files are V's, as ScummVM's detection tells: by the
+    MD5 of their first 5000 bytes, FIRST(name)."""
+    return all(hashlib.md5(first(n)).hexdigest() == want[0] for n, want in v["files"].items())
+
+
+def check(v, size, digest):
+    """V's files each the size and SHA-256 it should be, SIZE(name) and
+    DIGEST(name), or a message saying which is not."""
+    for n, (_, want_size, want_digest) in v["files"].items():
+        if size(n) != want_size or digest(n) != want_digest:
+            die("%s is %s's, but not as Simon was checked against "
+                "(size or SHA-256): is the copy damaged?" % (n, v["name"]))
 
 
 def identify(src):
@@ -155,11 +170,8 @@ def identify(src):
             die("no %s in %s: copy the game's files from its CD there" % (name, src))
         paths[name] = p
     for v in VERSIONS:
-        if all(md5_head(paths[n]) == want[0] for n, want in v["files"].items()):
-            for n, (_, size, digest) in v["files"].items():
-                if os.path.getsize(paths[n]) != size or sha256(paths[n]) != digest:
-                    die("%s is %s's, but not as Simon was checked against "
-                        "(size or SHA-256): is the copy damaged?" % (n, v["name"]))
+        if is_version(v, lambda n: head(paths[n])):
+            check(v, lambda n: os.path.getsize(paths[n]), lambda n: sha256(paths[n]))
             return v, paths
     die("the files in %s are not a version Simon plays (it plays %s)"
         % (src, "; ".join(v["name"] for v in VERSIONS)))
@@ -228,7 +240,7 @@ def music(gme, out):
         data = f.read()
     size = 0
     for n, track in enumerate(gmf.tracks(data)):
-        stm, frames = gmf.stm(track)
+        stm = gmf.stm(track)
         with open(outs[n], "wb") as f:
             f.write(stm)
         size += len(stm)
@@ -259,16 +271,13 @@ def ocs(src, out):
         files = amiga.files(src, OCS["originals"])
     except amiga.AdfError as e:
         die(str(e))
-    for n, (md5, size, digest) in OCS["files"].items():
-        d = files.get(n)
-        if d is None:
+    for n in OCS["files"]:
+        if n not in files:
             die("no %s in %s: put the images of the Amiga version's nine disks there, "
                 "or the files on them" % (n, src))
-        if hashlib.md5(d[:5000]).hexdigest() != md5:
-            die("the files in %s are not a version Simon plays" % src)
-        if len(d) != size or hashlib.sha256(d).hexdigest() != digest:
-            die("%s is %s's, but not as Simon was checked against "
-                "(size or SHA-256): is the copy damaged?" % (n, OCS["name"]))
+    if not is_version(OCS, lambda n: files[n][:5000]):
+        die("the files in %s are not a version Simon plays" % src)
+    check(OCS, lambda n: len(files[n]), lambda n: hashlib.sha256(files[n]).hexdigest())
     print("convert.py: %s" % OCS["name"])
     out = os.path.join(out, "OCS")
     os.makedirs(out, exist_ok=True)
@@ -317,7 +326,7 @@ def ocs_music(files, out, inputs):
             smf, seconds, loop = mod2smf.convert(amiga.decrunch(files[n]))
         except ValueError as e:
             die("%s: %s" % (n, e))
-        stm, frames = gmf.smf_to_stm(smf, seconds, loop)
+        stm = gmf.smf_to_stm(smf, seconds, loop)
         with open(os.path.join(out, "MUS%02d.STM" % k), "wb") as f:
             f.write(stm)
         size += len(stm)

@@ -48,9 +48,13 @@ Effects other than B, C, D and F are not read.
 
 import argparse
 import math
+import os
 import re
 import struct
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gmf  # noqa: E402
 
 # ProTracker's periods, note 0 = C-1 .. 35 = B-3, finetune 0
 PERIODS = [
@@ -120,8 +124,7 @@ def period_to_note(period):
 
 
 class Sample(object):
-    __slots__ = ("name", "length", "finetune", "volume",
-                 "repeat_point", "repeat_len")
+    __slots__ = ("name", "length", "volume", "repeat_len")
 
     def loops(self):
         return self.repeat_len > 2
@@ -141,9 +144,7 @@ def read_module(data):
         s = Sample()
         s.name = data[off:off + 22].split(b"\0")[0].decode("latin-1", "replace")
         s.length = struct.unpack(">H", data[off + 22:off + 24])[0] * 2
-        s.finetune = data[off + 24] & 15
         s.volume = min(64, data[off + 25])
-        s.repeat_point = struct.unpack(">H", data[off + 26:off + 28])[0] * 2
         s.repeat_len = struct.unpack(">H", data[off + 28:off + 30])[0] * 2
         samples.append(s)
         off += 30
@@ -236,16 +237,6 @@ def pick_drum_channel(patterns, order, samples):
     return best if bestscore >= 0.5 else None
 
 
-def var_len(n):
-    out = bytearray()
-    out.append(n & 0x7F)
-    n >>= 7
-    while n:
-        out.insert(0, (n & 0x7F) | 0x80)
-        n >>= 7
-    return bytes(out)
-
-
 def curve(volume):
     """A module's volume (0-64, linear) as MIDI's (0-127, squared)."""
     if volume <= 0:
@@ -315,13 +306,12 @@ def build_smf(title, samples, order, patterns, drums="auto", verbose=False):
             at(t, 2, bytes([0x90 | DRUM_CH, value, curve(volume[c])]))
             playing[c] = [DRUM_CH, value, end, s]
             return
-        ch = c
-        if program[ch] != value:
-            program[ch] = value
-            at(t, 1, bytes([0xC0 | ch, value]))
-        express(ch, volume[c], t)
-        at(t, 2, bytes([0x90 | ch, note, 127]))
-        playing[c] = [ch, note, end, s]
+        if program[c] != value:
+            program[c] = value
+            at(t, 1, bytes([0xC0 | c, value]))
+        express(c, volume[c], t)
+        at(t, 2, bytes([0x90 | c, note, 127]))
+        playing[c] = [c, note, end, s]
 
     def express(ch, vol, t):
         v = curve(vol)
@@ -329,7 +319,10 @@ def build_smf(title, samples, order, patterns, drums="auto", verbose=False):
             expression[ch] = v
             at(t, 1, bytes([0xB0 | ch, 11, v]))
 
-    at(0, 1, b"\xff\x51\x03" + struct.pack(">I", 60000000 // bpm)[1:])
+    def tempo(t):
+        at(t, 1, b"\xff\x51\x03" + struct.pack(">I", 60000000 // bpm)[1:])
+
+    tempo(0)
     if title:
         t = title.encode("latin-1", "replace")[:127]
         at(0, 1, b"\xff\x03" + bytes([len(t)]) + t)
@@ -362,7 +355,7 @@ def build_smf(title, samples, order, patterns, drums="auto", verbose=False):
                     ticks_per_row = max(1, (PPQ // 4) * speed // 6)
                 else:
                     bpm = param
-                    at(tick, 1, b"\xff\x51\x03" + struct.pack(">I", 60000000 // bpm)[1:])
+                    tempo(tick)
             elif effect == 0x0B:
                 jump = param
             elif effect == 0x0D:
@@ -412,15 +405,6 @@ def build_smf(title, samples, order, patterns, drums="auto", verbose=False):
     at(tick, 3, b"\xff\x2f\x00")
 
     events.sort(key=lambda e: (e[0], e[1]))
-    track = bytearray()
-    last = 0
-    for t, _, payload in events:
-        track += var_len(t - last)
-        track += payload
-        last = t
-
-    header = b"MThd" + struct.pack(">IHHH", 6, 0, 1, PPQ)
-    chunk = b"MTrk" + struct.pack(">I", len(track)) + bytes(track)
     if verbose:
         print("  %d events, %.1fs, looping at %.1fs, drums %s"
               % (len(events), seconds, loop,
@@ -433,7 +417,7 @@ def build_smf(title, samples, order, patterns, drums="auto", verbose=False):
                                           "drum %d" % value if kind == DRUM else
                                           "program %d" % value if kind == PROGRAM
                                           else "left out"))
-    return header + chunk, seconds, loop
+    return gmf.smf([(t, payload) for t, _, payload in events], PPQ), seconds, loop
 
 
 def convert(data, drums="auto", verbose=False):

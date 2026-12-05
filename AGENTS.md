@@ -319,7 +319,8 @@ compare with ScummVM's.
   end of the order list.
 - The Amiga's floppy has **no speech or effects**: AGOS's `_speech` is
   off and `_subtitles` on there, its effects file NULL, and its zones
-  have no sound files.
+  have no sound files. With neither `EFFECTS.DAT` nor `SPEECH0.DAT`,
+  a DMA machine sets up no ring and no mixer (`sys_sound_init`).
 - **Speech and effects** on a DMA machine (`sys_sound.c`): an 8K ring in
   ST-RAM that the DMA loops at 12,517Hz (`STDL_PlaySampleLoop`), mixed
   1,536 samples (123ms) ahead of it from a VBL callback (`STDL_AddVBL`),
@@ -375,7 +376,8 @@ compare with ScummVM's.
   measured: smaller, `allocBlock` can loop for ever), its tables, its
   screens a byte a pixel, the presenter's planar copy and three pages,
   the music's track (46K at most), and on a DMA machine 41K for the
-  sound (the ring and the two channels' buffers). The largest free
+  sound (the ring and the two channels' buffers) where there are
+  effects or speech. The largest free
   block once the engine has started, before the first track, in Hatari
   under EmuTOS (December 2026): ST 2282K of 3657K, Falcon 1674K of
   3316K, with 4MB; a TT with 2MB of ST-RAM and 4MB of TT-RAM 1295K of

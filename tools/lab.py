@@ -11,14 +11,14 @@ plus 128, a byte each.
 """
 
 
-def lin(c, top=15):
+def lin(c, top):
     """a channel, 0 to top (an STE's 15, a plain ST's 7), as linear
     light"""
     c = c / top
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-def lab(r, g, b, top=15):
+def lab(r, g, b, top):
     """sRGB (D65) to CIELAB"""
     r, g, b = lin(r, top), lin(g, top), lin(b, top)
     x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
@@ -35,9 +35,10 @@ def clamp(v):
     return max(0, min(255, round(v)))
 
 
-def table(name, bits, top):
+def table(name, bits):
     """the CIELAB of every colour of BITS bits a channel"""
     n = 1 << (bits * 3)
+    top = (1 << bits) - 1
     print("static const byte %s[%d][3] = {" % (name, n))
     row = []
     for c in range(n):
@@ -65,8 +66,8 @@ def main():
     print("#ifndef SIMON_LAB_H")
     print("#define SIMON_LAB_H")
     print()
-    table("lab4096", 4, 15)
-    table("lab512", 3, 7)
+    table("lab4096", 4)
+    table("lab512", 3)
     print("#endif /* SIMON_LAB_H */")
 
 

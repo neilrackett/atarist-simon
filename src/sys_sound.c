@@ -370,10 +370,30 @@ static bool effects_open(void)
 void sys_sound_init(void)
 {
     long fd;
+    bool have_effects;
 
     if (!STDL_GetMachineInfo()->has_dma_sound) {
         sys_log("SIMON: music on the YM2149; no DMA sound: no effects, speech timed");
         return;
+    }
+    /* the files first: with neither (the Amiga's version has no
+     * effects or speech), no ring and no mixer in the VBL */
+    have_effects = effects_open();
+    if (!have_effects) {
+        effects_count = 0;
+    }
+    fd = open_data("SPEECH0.DAT");
+    if (!have_effects && fd < 0) {
+        sys_log("SIMON: music on the YM2149; no EFFECTS.DAT or SPEECH0.DAT: speech timed");
+        return;
+    }
+    if (!have_effects) {
+        warning("No EFFECTS.DAT: no sound effects");
+    }
+    if (fd >= 0) {
+        speech_fd = fd;
+        speech_file = 0;
+        speech_files = true;
     }
     ring = (int8 *)st_alloc(RING);
     speech.buf = (int8 *)malloc(BUF);
@@ -383,22 +403,12 @@ void sys_sound_init(void)
         return;
     }
     memset(ring, 0, RING);
-    if (!effects_open()) {
-        warning("No EFFECTS.DAT: no sound effects");
-        effects_count = 0;
-    }
     if (STDL_PlaySampleLoop(ring, RING, RATE) < 0 || STDL_AddVBL(mix_vbl) < 0) {
         warning("No DMA sound: %s", STDL_GetError());
         STDL_StopSample();
         return;
     }
     samples = true;
-    fd = open_data("SPEECH0.DAT");
-    if (fd >= 0) {
-        speech_fd = fd;
-        speech_file = 0;
-        speech_files = true;
-    }
     sys_log("SIMON: music on the YM2149; effects and speech on the DMA at %dHz: "
             "%u effects, %s", RATE, (uint)effects_count,
             speech_files ? "speech heard" : "no SPEECH0.DAT, speech timed");

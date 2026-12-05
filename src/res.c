@@ -348,10 +348,8 @@ void loadVGABeardFile(uint16 id)
             error("loadSimonVGAFile: Can't load %s", filename);
 
         size = stream_size(in);
-        if (getFeatures() & GF_PLANAR) {
-            amigaCacheForget(_vgaBufferPointers[11].vgaFile2,
-                             _vgaBufferPointers[11].vgaFile2 + size);
-        }
+        amigaCacheForget(_vgaBufferPointers[11].vgaFile2,
+                         _vgaBufferPointers[11].vgaFile2 + size);
         if (stream_read(in, _vgaBufferPointers[11].vgaFile2, size) != size)
             error("loadSimonVGAFile: Read failed");
         stream_close(in);

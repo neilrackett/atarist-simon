@@ -230,34 +230,23 @@ void playMusic(uint16 music, uint16 track)
 {
     stopMusic();
 
-    if (getPlatform() == kPlatformAmiga) {
-        /* AGOS plays the Amiga's own tune here (playModule): "%dtune",
-         * a ProTracker module, which its player loops for ever. Here
-         * each is converted for the YM2149 (tools/mod2smf.py) to a file
-         * of its own, played by the same number as the CD's tracks. */
-        sys_music_play(music, true);
-        if (musicPaused || _musicMuted) {
-            sys_music_pause(true);
-        }
-        return;
-    }
-
-    if (music == 35) {
+    if (getPlatform() != kPlatformAmiga && music == 35) {
         /* WORKAROUND: For a script bug in the CD versions
          * We skip this music resource, as it was replaced by
          * a sound effect, and the script was never updated. */
         return;
     }
 
-    /* AGOS first asks for a CD audio track, from ScummVM's Music
-     * Enhancement Project; there is none here.
-     *
-     * The DOS CD's music is the GMF track at _musicIndexBase + music in
-     * the GME, which AGOS loads with its size from a list in the
-     * original program (SIMON1_GMF_SIZE) and plays from the start. Here
-     * each track is a file of its own, played by the same number. AGOS
-     * loops a track when the loop byte in its GMF header is 1
-     * (MidiParser_GMF::loadMusic): it is 1 in all 35 of this game's. */
+    /* The Amiga's is its own tune (playModule): "%dtune", a ProTracker
+     * module, which AGOS's player loops for ever. The DOS CD's is the
+     * GMF track at _musicIndexBase + music in the GME, which AGOS loads
+     * with its size from a list in the original program
+     * (SIMON1_GMF_SIZE), after asking for a CD audio track from
+     * ScummVM's Music Enhancement Project (there is none here), and
+     * loops when the loop byte in its GMF header is 1
+     * (MidiParser_GMF::loadMusic): it is 1 in all 35 of this game's.
+     * Here each is converted for the YM2149 to a file of its own,
+     * played by the same number, and looped. */
     sys_music_play(music, true);
     if (musicPaused || _musicMuted) {
         sys_music_pause(true);

@@ -90,10 +90,9 @@ byte *allocBlock(uint32 size)
             }
             checkZonePtrs();
             _vgaMemPtr = _blockEnd;
-            if (getFeatures() & GF_PLANAR) {
-                /* the pictures that were here are going */
-                amigaCacheForget(_block, _blockEnd);
-            }
+            /* the pictures that were here are going (the Amiga's
+             * converted ones; none is kept for the CD's) */
+            amigaCacheForget(_block, _blockEnd);
             return _block;
         }
     }

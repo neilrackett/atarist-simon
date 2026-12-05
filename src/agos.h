@@ -1210,7 +1210,6 @@ void decodeColumn(byte *dst, const byte *src, uint16 height, uint16 pitch);
 void decodeRow(byte *dst, const byte *src, uint16 width, uint16 pitch);
 bool drawImage_clip(VC10_state *state);
 void drawImage_init(int16 image, uint16 palette, int16 x, int16 y, uint16 flags);
-byte *convertAmigaImage(VC10_state *state, bool compressed);
 /* the Amiga's converted pictures whose planes are from FROM up to TO,
  * forgotten: they are changing, or their memory is taken (gfx.c) */
 void amigaCacheForget(const byte *from, const byte *to);

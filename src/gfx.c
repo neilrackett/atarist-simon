@@ -305,6 +305,11 @@ static const uint32 nibbleBytes[16] = {
     0x01010000, 0x01010001, 0x01010100, 0x01010101
 };
 
+/* nibbleBytes shifted to each of five planes' bit, made at the first
+ * picture: a room's 32 colours a nibble of each plane at a time with no
+ * shift or loop for the planes */
+static uint32 planeBytes[5][16];
+
 /* bitplaneToChunky and bitplaneToChunkyText: the 16 pixels of a word of
  * each of COLORDEPTH planes, the plane-0 bit the colour's lowest. Five
  * planes give a byte a pixel; four, two pixels a byte, or a byte a
@@ -314,16 +319,34 @@ static byte *bitplaneToChunky(const uint16 *w, uint8 colorDepth, byte *dst, bool
 {
     int g, p, k;
 
+    if (colorDepth > 4) {
+        /* the rightmost four pixels first; DST is even, in _planarBuf */
+        uint w0 = w[0], w1 = w[1], w2 = w[2], w3 = w[3], w4 = w[4];
+
+        for (k = 12; k >= 0; k -= 4) {
+            uint32 v = planeBytes[0][w0 & 15] | planeBytes[1][w1 & 15] | planeBytes[2][w2 & 15]
+                       | planeBytes[3][w3 & 15] | planeBytes[4][w4 & 15];
+
+#ifdef __m68k__
+            *(uint32_a *)(dst + k) = v;
+#else
+            write_be32(dst + k, v);
+#endif
+            w0 >>= 4;
+            w1 >>= 4;
+            w2 >>= 4;
+            w3 >>= 4;
+            w4 >>= 4;
+        }
+        return dst + 16;
+    }
     for (g = 12; g >= 0; g -= 4) {
         uint32 v = 0;
 
         for (p = 0; p < colorDepth; p++) {
             v |= nibbleBytes[(w[p] >> g) & 15] << p;
         }
-        if (colorDepth > 4) {
-            write_be32(dst, v);
-            dst += 4;
-        } else if (text) {
+        if (text) {
             for (k = 24; k >= 0; k -= 8) {
                 byte color = (byte)(v >> k);
                 *dst++ = color ? color | 0xC0 : 0;
@@ -406,7 +429,7 @@ static void convertCompressedImage(const byte *src, byte *dst, uint8 colorDepth,
  * for four planes but the text's). Simon 1's OCS pictures have five
  * planes, the room's 32 colours, but for the text's (palette 0xC0),
  * which has four. */
-byte *convertAmigaImage(VC10_state *state, bool compressed)
+static byte *convertAmigaImage(VC10_state *state, bool compressed)
 {
     int length, i, j;
     uint8 colorDepth = 4;
@@ -419,6 +442,13 @@ byte *convertAmigaImage(VC10_state *state, bool compressed)
     if (((_videoLockOut & 0x20) && !state->palette) ||
             ((getFeatures() & GF_32COLOR) && state->palette != 0xC0)) {
         colorDepth = 5;
+    }
+    if (planeBytes[0][1] == 0) {
+        for (i = 0; i < 5; i++) {
+            for (j = 0; j < 16; j++) {
+                planeBytes[i][j] = nibbleBytes[j] << i;
+            }
+        }
     }
 
     if (size > _planarSize) {
@@ -486,7 +516,8 @@ static Cached cache[CACHE_ENTRIES];
 static int16 cacheBucket[CACHE_BUCKETS];
 static uint16 cacheOldest, cacheCount;
 static byte *cacheRing;
-static uint32 cacheRingSize, cacheHead;
+static uint32 cacheRingSize, cacheHead;     /* the size 0 where there is no ring */
+static bool cacheTried;
 
 /* the key: a picture drawn compressed, flipped, or as text differs */
 enum { kCacheCompressed = 1, kCacheFlip = 2, kCacheText = 4 };
@@ -569,25 +600,26 @@ static const byte *amigaImage(VC10_state *state, bool compressed, bool flip)
                (state->palette == 0xC0 ? kCacheText : 0);
     const byte *pixels;
     uint32 size;
-    int16 n;
+    int16 n, *bucket;
     byte *at;
 
-    if (cacheRing == NULL && cacheRingSize == 0) {
+    if (!cacheTried) {
         uint32 want;
 
+        cacheTried = true;
         for (want = 256 * 1024L; want >= 32 * 1024L && cacheRing == NULL; want >>= 1) {
             cacheRing = (byte *)malloc(want);
-            cacheRingSize = want;
-        }
-        if (cacheRing == NULL) {
-            cacheRingSize = 1;          /* none, and not asked again */
+            if (cacheRing != NULL) {
+                cacheRingSize = want;
+            }
         }
         for (n = 0; n < CACHE_BUCKETS; n++) {
             cacheBucket[n] = -1;
         }
     }
 
-    for (n = cacheBucket[cacheHash(src)]; n != -1; n = cache[n].next) {
+    bucket = &cacheBucket[cacheHash(src)];
+    for (n = *bucket; n != -1; n = cache[n].next) {
         if (cache[n].src == src && cache[n].key == key) {
             return cache[n].data;
         }
@@ -599,7 +631,7 @@ static const byte *amigaImage(VC10_state *state, bool compressed, bool flip)
     }
 
     size = mulu16(state->width, state->height) << 4;
-    at = cacheRing != NULL ? cacheTake(size) : NULL;
+    at = cacheTake(size);
     if (at == NULL) {
         return pixels;
     }
@@ -609,8 +641,8 @@ static const byte *amigaImage(VC10_state *state, bool compressed, bool flip)
     cache[n].src = src;
     cache[n].data = at;
     cache[n].key = key;
-    cache[n].next = cacheBucket[cacheHash(src)];
-    cacheBucket[cacheHash(src)] = n;
+    cache[n].next = *bucket;
+    *bucket = n;
     return at;
 }
 
@@ -712,20 +744,13 @@ void drawImage_init(int16 image, uint16 palette, int16 x, int16 y, uint16 flags)
     state.y_skip = 0;               /* rows to skip   = bl */
 
     if (getFeatures() & GF_PLANAR) {
-        /* converted planar clip is already uncompressed */
-        if (state.flags & kDFCompressedFlip) {
-            state.flags &= ~kDFCompressedFlip;
-            state.flags |= kDFFlip;
-        }
-        if (state.flags & kDFCompressed) {
-            state.flags &= ~kDFCompressed;
-        }
+        /* converted planar clip is already uncompressed: convertAmigaImage,
+         * and vc10_flip below, through the cache, the picture coming back
+         * flipped already */
+        bool flip = (state.flags & (kDFFlip | kDFCompressedFlip)) != 0;
 
-        /* convertAmigaImage, and vc10_flip below, through the cache:
-         * the picture comes back flipped already */
-        state.srcPtr = amigaImage(&state, (flags & 0x80) != 0,
-                                          (state.flags & kDFFlip) != 0);
-        state.flags &= ~kDFFlip;
+        state.flags &= ~(kDFCompressed | kDFCompressedFlip | kDFFlip);
+        state.srcPtr = amigaImage(&state, (flags & 0x80) != 0, flip);
     } else if (flags & 0x80 && !(state.flags & kDFCompressedFlip)) {
         if (state.flags & kDFFlip) {
             state.flags &= ~kDFFlip;
@@ -849,30 +874,39 @@ void drawMaskedImage(VC10_state *state)
         state->surf2_addr += _videoWindows[17] * 320;
     }
 
+    /* bit 88 and the state's fields read once, not for every pixel:
+     * getBitFlag is a call, and the byte stores could alias the state */
+    const bool trans = getBitFlag(88);
+    const uint pitch = state->surf_pitch, pitch2 = state->surf2_pitch;
+
     if (getFeatures() & GF_32COLOR) {
         const byte *mask = state->srcPtr + mulu16(state->width, state->y_skip) * 16 + (state->x_skip * 8);
+        const uint maskPitch = mulu16(state->width, 16);
         byte *src = state->surf2_addr;
         byte *dst = state->surf_addr;
-        uint h, i;
+        uint h, i, w;
 
         state->draw_width *= 2;
 
+        w = state->draw_width;
         h = state->draw_height;
         do {
-            for (i = 0; i != state->draw_width; i++) {
-                if (getBitFlag(88)) {
-                    /* transparency: the Amiga's colours 16 to 31 */
+            if (trans) {
+                /* transparency: the Amiga's colours 16 to 31 */
+                for (i = 0; i != w; i++) {
                     if (mask[i] && (dst[i] & 16))
                         dst[i] = src[i];
-                } else {
-                    /* no transparency */
+                }
+            } else {
+                /* no transparency */
+                for (i = 0; i != w; i++) {
                     if (mask[i])
                         dst[i] = src[i];
                 }
             }
-            dst += state->surf_pitch;
-            src += state->surf2_pitch;
-            mask += state->width * 16;
+            dst += pitch;
+            src += pitch2;
+            mask += maskPitch;
         } while (--h);
     } else if (state->flags & kDFCompressed) {
         byte *mask, *src, *dst;
@@ -893,7 +927,7 @@ void drawMaskedImage(VC10_state *state)
 
             h = state->draw_height;
             do {
-                if (getBitFlag(88)) {
+                if (trans) {
                     /* transparency */
                     if ((mask[0] & 0xF0) && (dst[0] & 0x0F0) == 0x20)
                         dst[0] = src[0];
@@ -907,8 +941,8 @@ void drawMaskedImage(VC10_state *state)
                         dst[1] = src[1];
                 }
                 mask++;
-                dst += state->surf_pitch;
-                src += state->surf2_pitch;
+                dst += pitch;
+                src += pitch2;
             } while (--h);
         } while (++w != state->draw_width);
     } else {
@@ -924,7 +958,7 @@ void drawMaskedImage(VC10_state *state)
 
         do {
             for (count = 0; count != state->draw_width; count++) {
-                if (getBitFlag(88)) {
+                if (trans) {
                     /* transparency */
                     if (mask[count + state->x_skip] & 0xF0)
                         if ((dst[count * 2] & 0xF0) == 0x20)
@@ -940,8 +974,8 @@ void drawMaskedImage(VC10_state *state)
                         dst[count * 2 + 1] = src[count * 2 + 1];
                 }
             }
-            src += state->surf2_pitch;
-            dst += state->surf_pitch;
+            src += pitch2;
+            dst += pitch;
             mask += state->width * 8;
         } while (--state->draw_height);
     }
@@ -952,7 +986,8 @@ void draw32ColorImage(VC10_state *state)
 {
     const byte *src;
     byte *dst;
-    uint h, i;
+    uint h, i, w, pitch;
+    const bool opaque = (state->flags & kDFNonTrans) != 0;
 
     if (state->flags & kDFCompressed) {
         byte *dstPtr = state->surf_addr;
@@ -970,31 +1005,31 @@ void draw32ColorImage(VC10_state *state)
                 byte color;
 
                 color = (byte)((bits >> (32 - 5)) & 31);
-                if ((state->flags & kDFNonTrans) || color)
+                if (opaque || color)
                     dst[0] = color;
                 color = (byte)((bits >> (32 - 10)) & 31);
-                if ((state->flags & kDFNonTrans) || color)
+                if (opaque || color)
                     dst[1] = color;
                 color = (byte)((bits >> (32 - 15)) & 31);
-                if ((state->flags & kDFNonTrans) || color)
+                if (opaque || color)
                     dst[2] = color;
                 color = (byte)((bits >> (32 - 20)) & 31);
-                if ((state->flags & kDFNonTrans) || color)
+                if (opaque || color)
                     dst[3] = color;
                 color = (byte)((bits >> (32 - 25)) & 31);
-                if ((state->flags & kDFNonTrans) || color)
+                if (opaque || color)
                     dst[4] = color;
                 color = (byte)((bits >> (32 - 30)) & 31);
-                if ((state->flags & kDFNonTrans) || color)
+                if (opaque || color)
                     dst[5] = color;
 
                 bits = (bits << 8) | src[4];
 
                 color = (byte)((bits >> (40 - 35)) & 31);
-                if ((state->flags & kDFNonTrans) || color)
+                if (opaque || color)
                     dst[6] = color;
                 color = (byte)((bits) & 31);
-                if ((state->flags & kDFNonTrans) || color)
+                if (opaque || color)
                     dst[7] = color;
 
                 dst += 8;
@@ -1012,13 +1047,21 @@ void draw32ColorImage(VC10_state *state)
         state->draw_width *= 2;
 
         h = state->draw_height;
-        if ((state->flags & kDFNonTrans) || paletteMod != 0 ||
-                (((uintptr_t)src | (uintptr_t)dst | state->surf_pitch) & LONG_ALIGN)) {
+        w = state->draw_width;
+        pitch = state->surf_pitch;
+        if (opaque && paletteMod == 0) {
+            /* a room's picture: a row at a time */
             do {
-                for (i = 0; i != state->draw_width; i++)
-                    if ((state->flags & kDFNonTrans) || src[i])
+                memcpy(dst, src, w);
+                dst += pitch;
+                src += srcPitch;
+            } while (--h);
+        } else if (opaque || (((uintptr_t)src | (uintptr_t)dst | pitch) & LONG_ALIGN)) {
+            do {
+                for (i = 0; i != w; i++)
+                    if (opaque || src[i])
                         dst[i] = src[i] + paletteMod;
-                dst += state->surf_pitch;
+                dst += pitch;
                 src += srcPitch;
             } while (--h);
         } else {
@@ -1030,8 +1073,13 @@ void draw32ColorImage(VC10_state *state)
              * drawn where all four are 0,
              * all four where none is, a byte at a time where some are.
              * A long has no 0 byte where (v - 0x01010101) & ~v has none
-             * of the bytes' top bits. */
-            const uint n = state->draw_width >> 2;
+             * of the bytes' top bits. The panel's own colours, 208 on
+             * (paletteMod), are added to all four at once: a pixel is
+             * under 32, so no byte carries into the next. */
+            const uint n = w >> 2;
+            uint32 mod4 = paletteMod | ((uint32)paletteMod << 8);
+
+            mod4 |= mod4 << 16;
 
             do {
                 const uint32_a *s4 = (const uint32_a *)src;
@@ -1044,18 +1092,18 @@ void draw32ColorImage(VC10_state *state)
                         continue;
                     }
                     if (((v - 0x01010101) & ~v & 0x80808080) == 0) {
-                        *d4 = v;
+                        *d4 = v + mod4;
                     } else {
                         const byte *sb = (const byte *)s4;
                         byte *db = (byte *)d4;
 
-                        if (sb[0]) db[0] = sb[0];
-                        if (sb[1]) db[1] = sb[1];
-                        if (sb[2]) db[2] = sb[2];
-                        if (sb[3]) db[3] = sb[3];
+                        if (sb[0]) db[0] = sb[0] + paletteMod;
+                        if (sb[1]) db[1] = sb[1] + paletteMod;
+                        if (sb[2]) db[2] = sb[2] + paletteMod;
+                        if (sb[3]) db[3] = sb[3] + paletteMod;
                     }
                 }
-                dst += state->surf_pitch;
+                dst += pitch;
                 src += srcPitch;
             } while (--h);
         }
