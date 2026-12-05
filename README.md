@@ -48,7 +48,7 @@ disks, as disk images), and Python 3 to convert its files on your
 computer.
 
 1. Download `SIMON.TOS` and `tools.zip` from the
-   [latest release](https://github.com/neilrackett/atarist-stregone/releases/tag/latest)
+   [latest release](https://github.com/neilrackett/atarist-simon/releases/tag/latest)
 1. Unzip `tools.zip`, then run `python3 convert.py CD DATA`, where `CD`
    is the folder with the game's files or the Amiga's disk images in it
    (see [Building](docs/building.md) for which); add `--no-speech` for

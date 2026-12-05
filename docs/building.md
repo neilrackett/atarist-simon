@@ -71,8 +71,8 @@ carries the `m68k-atari-mint` cross compiler and libcmini; its `stcmd`
 runs `make` in the container, which sees only the folder it starts in.
 
 ```
-git clone --recurse-submodules https://github.com/neilrackett/atarist-stregone.git
-cd atarist-stregone
+git clone --recurse-submodules https://github.com/neilrackett/atarist-simon.git
+cd atarist-simon
 ./build.sh
 ```
 
