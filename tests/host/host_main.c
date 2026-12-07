@@ -26,6 +26,7 @@
  *     -m        report screen writes the engine left unmarked
  *     -S        pretend to have DMA sound: effects, and speech heard
  *     -a        the Amiga's version (dist/DATA/OCS), not the CD's
+ *     -D        the CD's demo (dist/DATA/DEMO)
  *     -E -P -A  trace events, palette changes, sound
  */
 
@@ -41,7 +42,7 @@
 static void usage(void)
 {
     fprintf(stderr, "usage: simon [-t] [-v] [-V] [-s SEED] [-n MS] [-e FILE] "
-                    "[-d MS] [-o DIR] [-q] [-Q] [-i] [-m] [-S] [-a] [-E] [-P] [-A]\n");
+                    "[-d MS] [-o DIR] [-q] [-Q] [-i] [-m] [-S] [-a] [-D] [-E] [-P] [-A]\n");
     exit(2);
 }
 
@@ -49,6 +50,7 @@ int main(int argc, char *argv[])
 {
     int i;
     bool amiga = false;
+    bool demo = false;
 
     host.out_dir = "tmp/host";
     for (i = 1; i < argc; i++) {
@@ -74,6 +76,8 @@ int main(int argc, char *argv[])
             host.samples = true;
         } else if (strcmp(a, "-a") == 0) {
             amiga = true;
+        } else if (strcmp(a, "-D") == 0) {
+            demo = true;
         } else if (strcmp(a, "-E") == 0) {
             host.trace_events = true;
         } else if (strcmp(a, "-P") == 0) {
@@ -102,9 +106,10 @@ int main(int argc, char *argv[])
         }
     }
 
-    if (!chooseVersion(amiga) || (amiga && getPlatform() != kPlatformAmiga)) {
+    if (!chooseVersion(amiga, demo) || (amiga && getPlatform() != kPlatformAmiga) ||
+        (demo && !_gameDemo)) {
         fprintf(stderr, "simon: no %s in dist/DATA (make data)\n",
-                amiga ? "Amiga version" : "game");
+                amiga ? "Amiga version" : demo ? "demo" : "game");
         return 1;
     }
     if (!sys_init()) {

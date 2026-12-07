@@ -5,10 +5,12 @@
 #   STCMD_NO_TTY=1 stcmd make   dist/SIMON.TOS, one program for every
 #                               machine (the default; the cross compiler is
 #                               in atarist-toolkit-docker's container)
-#   make data                   host: tmp/Simon1's files (the DOS CD's) and
-#                               tmp/amiga's (the Amiga's disks), where they
+#   make data                   host: tmp/Simon1's files (the DOS CD's),
+#                               tmp/amiga's (the Amiga's disks) and
+#                               tmp/demo's (the CD demo's zip), where they
 #                               are, checked, copied and converted into
-#                               dist/DATA/DOSCD and OCS (tools/convert.py)
+#                               dist/DATA/DOSCD, OCS and DEMO
+#                               (tools/convert.py)
 #   make play                   host: build.sh, then the program in a Hatari
 #                               window (MACHINE=st, ste, tt or falcon)
 #   make test                   host: build.sh, then the intro run headless in
@@ -19,6 +21,9 @@
 #                               125 seconds, seed 1, its trace in tmp/host
 #   make hostrooms              host: the first rooms played by
 #                               tests/host/rooms.txt, pictures in tmp/host/rooms
+#   make hostdemo               host: the CD demo played by tests/host/demo.txt,
+#                               pictures in tmp/host/demo; any undefined
+#                               behaviour stops it, as CI runs it
 #   make libcallcheck           libgcc arithmetic in the program's objects
 #   make clean
 #
@@ -63,7 +68,7 @@ PROG    = dist/SIMON.TOS
 ELF     = $(BUILD)/SIMON.ELF
 
 .DEFAULT_GOAL := all
-.PHONY: all data play test host hosttest hostrooms libcallcheck clean FORCE
+.PHONY: all data play test host hosttest hostrooms hostdemo libcallcheck clean FORCE
 
 all: $(PROG) libcallcheck
 
@@ -109,10 +114,11 @@ $(PROG): $(ELF)
 # --- host side --------------------------------------------------------
 
 data:
-	@[ -d tmp/Simon1 ] || [ -d tmp/amiga ] || \
-	  { echo "No game files in tmp/Simon1 or tmp/amiga (docs/building.md)" >&2; exit 1; }
+	@[ -d tmp/Simon1 ] || [ -d tmp/amiga ] || [ -d tmp/demo ] || \
+	  { echo "No game files in tmp/Simon1, tmp/amiga or tmp/demo (docs/building.md)" >&2; exit 1; }
 	[ ! -d tmp/Simon1 ] || python3 -I tools/convert.py tmp/Simon1 dist/DATA
 	[ ! -d tmp/amiga ] || python3 -I tools/convert.py tmp/amiga dist/DATA
+	[ ! -d tmp/demo ] || python3 -I tools/convert.py tmp/demo dist/DATA
 
 play:
 	./build.sh
@@ -151,6 +157,12 @@ hostrooms: $(HOSTPROG)
 	@mkdir -p tmp/host/rooms
 	$(HOSTPROG) -s 1 -n 175000 -e tests/host/rooms.txt -o tmp/host/rooms
 	@echo "hostrooms: $$(ls tmp/host/rooms | wc -l) pictures in tmp/host/rooms"
+
+hostdemo: $(HOSTPROG)
+	@mkdir -p tmp/host/demo
+	UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+	  $(HOSTPROG) -D -s 1 -n 170000 -e tests/host/demo.txt -o tmp/host/demo
+	@echo "hostdemo: $$(ls tmp/host/demo | wc -l) pictures in tmp/host/demo"
 
 # STDL's checker reads an allowlist with no entries as a fault, so until
 # libcalls.allow has one, no call at all is allowed. state.o is only

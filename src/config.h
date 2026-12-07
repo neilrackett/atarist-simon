@@ -20,6 +20,8 @@ typedef struct {
     long speech;        /* 0: the speech not heard, its text shown; 1 */
     long subtitles;     /* 1: a line's text shown as it is heard; 0 */
     long amiga;         /* 1: the Amiga's version where DATA has both; 0 */
+    long demo;          /* 1: the CD's demo where DATA has a version of
+                         * the game too; 0 */
     long modules;       /* 1: the Amiga's modules on DMA sound; 0: its
                          * music on the YM2149, as on an ST */
 } Config;

@@ -8,6 +8,10 @@
 # played where DATA has only one.
 amiga = 0
 
+# 1: the CD's demo (DATA\DEMO) where DATA has a version of the game
+# too; 0: the game. The demo is played where DATA has only the demo.
+demo = 0
+
 # 1: the Amiga's version plays its own music, its ProTracker modules,
 # on an STE, a TT or a Falcon; 0: their YM2149 versions, as on an ST
 modules = 1

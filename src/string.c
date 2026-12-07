@@ -431,6 +431,15 @@ void printScreenText(uint vgaSpriteId, uint color, const char *string, int16 x, 
     const int textHeight = 10;
     uint16 windowNum, id;
 
+    /* Simon's: a box too narrow for a letter prints nothing. AGOS
+     * divides by zero there, but never meets one: the demo's intro has
+     * a line for sprite 1, whose box no script sets, with "fred" for its
+     * text, which AGOS shows only with subtitles, and the demo has none.
+     * Simon shows a line's text where it is not heard. */
+    if (width < 6) {
+        return;
+    }
+
     height = textHeight;
     lettersPerRow = width / 6;
     lettersPerRowJustified = stringLength / (stringLength / lettersPerRow + 1) + 1;

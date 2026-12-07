@@ -540,6 +540,7 @@ enum {
 enum { kPlatformDOS, kPlatformAmiga };
 G uint _gameFeatures;
 G byte _gamePlatform;
+G bool _gameDemo;                       /* ADGF_DEMO: the CD's demo */
 #define getFeatures() _gameFeatures
 #define getPlatform() _gamePlatform
 
@@ -916,7 +917,7 @@ G bool _quitRequested;
 void initState(void);                   /* AGOSEngine's constructor's values */
 int agos_init(void);                    /* AGOSEngine::init: 0, or -1 having said why */
 int agos_go(void);                      /* AGOSEngine::go */
-bool chooseVersion(bool amiga);         /* the CD's or the Amiga's, by
+bool chooseVersion(bool amiga, bool demo);         /* the CD's or the Amiga's, by
                                          * what DATA has; AMIGA prefers
                                          * the Amiga's where it has both */
 void agos_quit(void);                   /* frees what init took */

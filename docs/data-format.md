@@ -3,8 +3,11 @@
 What `tools/convert.py` puts in `dist/DATA`, from the game's own files
 ([Building](building.md)): the DOS CD's, from `tmp/Simon1`, in
 `DATA/DOSCD`, and the Amiga's, from its disks in `tmp/amiga`, in
-`DATA/OCS`. Every word and long is big-endian, as a 68000 reads them;
-the engine reads them a byte at a time all the same.
+`DATA/OCS`. The CD's demo, from its zip in `tmp/demo`, is in
+`DATA/DEMO`, in the same files as the CD's: 27 zones in its
+`SIMON.GME` where the CD's has 162, five `TEXT` files of 29, and a
+fifth of the speech. Every word and long is big-endian, as a 68000
+reads them; the engine reads them a byte at a time all the same.
 
 ## The DOS CD's, copied as they are
 

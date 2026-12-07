@@ -83,6 +83,7 @@ waits for one with `waitfile`, and expects one with `expectlog`.
 | `amigamod` | the same on an STE, a TT or a Falcon with the module itself on the DMA sound, recorded for 30 seconds; a plain ST has no DMA sound |
 | `rooms` | the first rooms played with the mouse, as `tests/host/rooms.txt` plays them on the host: the magnet, outside, the map, the village, the shop, the shopkeeper and his first reply, a picture at each step; it waits for each room's picture and expects them in `SIMON.LOG`. EmuMD's Hatari |
 | `amigarooms` | the same clicks in the Amiga's version, whose rooms and panel are where the CD's are. EmuMD's Hatari |
+| `demo` | the CD's demo (`DATA/DEMO`), chosen by `demo = 1` in `SIMON.CFG`: it opens in the Goblins' dungeon, where Simon looks at the guard and then talks to him, a picture at each step; it expects the dungeon's picture in `SIMON.LOG`. EmuMD's Hatari |
 | `profile` | Hatari's profile of the first room (below); not one of the tests |
 
 `make play` plays the build in a window instead: `MACHINE=st`, `ste` (the
@@ -140,6 +141,7 @@ a picture. It reads the game's files from `dist/DATA` (`make data`).
 make host                                  # build/host/simon
 make hosttest                              # 125 seconds, seed 1, the trace in tmp/host/trace.txt
 make hostrooms                             # the first rooms played, pictures in tmp/host/rooms
+make hostdemo                              # the CD's demo played, pictures in tmp/host/demo
 build/host/simon -n 30000 -d 250        # a picture every quarter second, in tmp/host
 build/host/simon -q -n 30000 -d 250     # the same in an STE's 16 colours
 build/host/simon -Q -n 30000 -d 250     # and in a plain ST's
@@ -154,7 +156,11 @@ millisecond.
 the mouse: Simon picks up the magnet, goes outside, takes the map to
 the village, goes into the shop and talks to the shopkeeper, with a
 picture at each step. `tests/rooms.txt` plays the same clicks in
-EmuMD's Hatari. To find what can be clicked in a room, hover over
+EmuMD's Hatari. `tests/host/demo.txt` (`make hostdemo`) plays the CD's
+demo: Simon looks at the Goblins' guard, then talks to him. Any
+undefined behaviour stops it, and `demo.yml` runs it on GitHub with
+the demo fetched from ScummVM, so it is the one test there that plays
+the game. To find what can be clicked in a room, hover over
 a grid of points with `move` and `dump`, and compare the sentence line
 (rows 131 to 140) of the pictures.
 
@@ -171,7 +177,8 @@ a grid of points with `move` and `dump`, and compare the sentence line
 | `-i` | beside each picture, what it was made of: `NAME.idx` (its logical colours, a byte a pixel, then the 256 colours) and `NAME.txt` (the sprites shown, with their zones and banks and the colours each shows, which an ST's choice weighs more, and with `-q` or `-Q` each half's slots and every colour's slot and weight) |
 | `-m` | reports any screen write the engine did not mark |
 | `-S` | pretends to have DMA sound: effects, and the speech heard; it is timed by its length in `SPEECH.IDX` either way |
-| `-a` | plays the Amiga's version, from `dist/DATA/OCS`; the CD's is played otherwise, or the Amiga's where there is no CD's. `tests/host/rooms.txt` plays its first rooms too, as its rooms and its panel are where the CD's are |
+| `-a` | plays the Amiga's version, from `dist/DATA/OCS`; the CD's is played otherwise, or the Amiga's where there is no CD's, or the demo where there is neither. `tests/host/rooms.txt` plays its first rooms too, as its rooms and its panel are where the CD's are |
+| `-D` | plays the CD's demo, from `dist/DATA/DEMO` |
 | `-E`, `-P`, `-A` | traces events, palette changes and sound |
 
 ### Against ScummVM

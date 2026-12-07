@@ -10,8 +10,8 @@ Simon the Sorcerer, the 1993 point-and-click adventure, on an Atari ST!
 
 Simon ST is an engine of its own for Simon the Sorcerer, written in C for
 the Atari ST family. It plays the
-game's own data, from the DOS CD version or the Amiga's floppy disks, on
-any ST with 4MB of RAM:
+game's own data, from the DOS CD version or the Amiga's floppy disks, or
+the CD's free demo, on any ST with 4MB of RAM:
 
 - in 16 colours on an ST or an STE, with 16 more for the panel below the
   room, and in the game's own 256 on a TT or a Falcon, from one program
@@ -32,7 +32,8 @@ do so. Simon ST is built for the machines the game could have come out on.
 **Work in progress.** So far Simon ST plays the intro and reaches the
 first room, in 16 colours on an ST and 256 on a TT or a Falcon, with its
 music, speech and sound effects, and saves and loads the game; the
-Amiga's version plays as far as its first rooms too. It is not yet
+Amiga's version plays as far as its first rooms too, and the demo its
+dungeon. It is not yet
 ready to be played through, and has not yet been run on a real
 machine. [AGENTS.md](AGENTS.md) has the design and what is still to do.
 
@@ -44,15 +45,25 @@ machine. [AGENTS.md](AGENTS.md) has the design and what is still to do.
 
 Simon ST plays the game's own data, which isn't included here. You need
 the DOS CD version of Simon the Sorcerer, or the Amiga's (OCS, on nine
-disks, as disk images), and Python 3 to convert its files on your
-computer.
+disks, as disk images), or the CD's demo, which is free to download
+from ScummVM. The easiest way to convert it is in your browser:
+
+1. Drop the game's files, the Amiga's disk images or
+   [the demo's zip](https://downloads.scummvm.org/frs/demos/agos/simon1-dos-cd-demo-en.zip),
+   from [ScummVM's demos page](https://www.scummvm.org/demos/), on the
+   [data converter](https://labs.neilrackett.com/atarist-simon/), which
+   gives you a `SIMON` folder with the converted data in its `DATA`
+   folder, and `SIMON.TOS` beside it; nothing is uploaded
+1. Copy the folder to your Atari's hard disk and run `SIMON.TOS`
+
+Or convert it with Python 3 on your computer:
 
 1. Download `SIMON.TOS` and `tools.zip` from the
    [latest release](https://github.com/neilrackett/atarist-simon/releases/tag/latest)
 1. Unzip `tools.zip`, then run `python3 convert.py CD DATA`, where `CD`
-   is the folder with the game's files or the Amiga's disk images in it
-   (see [Building](docs/building.md) for which); add `--no-speech` for
-   a plain ST or a small disk
+   is the folder with the game's files, the Amiga's disk images or the
+   demo's zip in it (see [Building](docs/building.md) for which); add
+   `--no-speech` for a plain ST or a small disk
 1. Copy `SIMON.TOS` and the `DATA` folder to a folder on your Atari's
    hard disk and run `SIMON.TOS`
 
@@ -77,9 +88,9 @@ the postcard in Simon's pocket. The keys, when it plays:
 | Ctrl and F | Fast mode |
 
 `SIMON.CFG`, beside the program, sets the volumes, turns the speech off
-or the subtitles on, chooses the Amiga's version where `DATA` has
-both, and plays its music on the YM2149 rather than as modules:
-`SIMON.CFG.template` has each setting.
+or the subtitles on, chooses the Amiga's version or the demo where
+`DATA` has more than one, and plays the Amiga's music on the YM2149
+rather than as modules: `SIMON.CFG.template` has each setting.
 
 ## System requirements
 
@@ -99,8 +110,9 @@ both, and plays its music on the YM2149 rather than as modules:
    whose `stcmd` carries the `m68k-atari-mint` cross compiler, and
    `python3`
 1. Copy the game's files from the CD, or from where it installed them,
-   into `tmp/Simon1`, or the Amiga's disk images into `tmp/amiga` (see
-   [Building](docs/building.md) for which)
+   into `tmp/Simon1`, the Amiga's disk images into `tmp/amiga`, or the
+   demo's zip into `tmp/demo` (see [Building](docs/building.md) for
+   which)
 1. Open the command line and navigate to the project directory
 1. Run `./build.sh` to check and convert the game's files and compile
    the engine; it also fetches
@@ -123,7 +135,7 @@ try it first, `make play` plays it in [Hatari](https://www.hatari-emu.org).
 Simon ST is not affiliated with or endorsed by the owners of Simon the
 Sorcerer, whose name and content are the copyright and trademarks of their
 respective owners. No game data is included: it plays the data from your
-own CD or disks.
+own CD or disks, or the demo as ScummVM offers it.
 
 ## License
 

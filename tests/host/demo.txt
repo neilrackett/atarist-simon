@@ -1,0 +1,18 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# demo: the CD's demo played on the host (build/host/simon -D), a
+# picture at each step in tmp/host/demo. It opens in the Goblins'
+# dungeon, and gives the pointer after Simon has come in; Simon looks
+# at the guard (his description printed over him, where the speech is
+# not heard), then walks up to him to talk.
+# A line is "MS verb args" (sys_host.c), MS the virtual milliseconds.
+132000 dump d0-dungeon
+# Look at, the guard
+133000 click 60 153
+134000 click 238 70
+145000 dump d1-look
+# Talk to, the guard
+150000 click 20 188
+151000 click 238 70
+165000 dump d2-talk

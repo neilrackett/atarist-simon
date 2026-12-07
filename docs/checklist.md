@@ -86,3 +86,18 @@ where `DATA\DOSCD` is there too):
       on an ST or an STE in colours of their own below the room
 - [ ] Simon's room at the game's speed: the log's `timer` near 200 of
       200
+
+## The CD's demo
+
+With the demo's files in `DATA\DEMO` (and `demo = 1` in `SIMON.CFG`
+where another version is there too):
+
+- [ ] `SIMON.LOG` names the CD demo's version, from `DATA\DEMO\`
+- [ ] It opens in the Goblins' dungeon, with its music, and on an STE, a
+      TT or a Falcon its speech and effects
+- [ ] Look at and Talk to the guard: his replies heard, or on an ST
+      timed as they would be spoken
+- [ ] Alt and 1 saves as `SIMONDEM.001`, not `SIMON1.001`; Ctrl and 1
+      loads it back
+- [ ] The dungeon at the game's speed: the log's `timer`, which on an
+      ST in Hatari is about half of 200

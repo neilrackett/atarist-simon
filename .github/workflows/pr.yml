@@ -8,6 +8,7 @@ name: PR
 # here instead, and it publishes nothing and keeps no artifacts. The
 # tests in tests/ need the game's data and Hatari, which a runner does
 # not have: run them with tools/test_hatari.sh (docs/testing.md).
+# demo.yml plays the game's CD demo on the host, fetched from ScummVM.
 
 on:
   pull_request:

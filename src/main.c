@@ -70,13 +70,15 @@ int main(int argc, char *argv[])
     free_memory(&st, &alt);
     fprintf(stderr, "SIMON %s\n", SIMON_VERSION);
     fprintf(stderr, "SIMON: largest free block %ldK ST-RAM, %ldK alt-RAM\n", st, alt);
-    if (!chooseVersion(config.amiga != 0)) {
+    if (!chooseVersion(config.amiga != 0, config.demo != 0)) {
         fprintf(stderr, "SIMON: no game in DATA: tools/convert.py puts the "
-                        "CD's files in DATA\\DOSCD, the Amiga's in DATA\\OCS\n");
+                        "CD's files in DATA\\DOSCD, the Amiga's in DATA\\OCS, "
+                        "the demo's in DATA\\DEMO\n");
         return 1;
     }
     fprintf(stderr, "SIMON: the %s version, from %s\n",
-            getPlatform() == kPlatformAmiga ? "Amiga's" : "DOS CD's", data_dir);
+            getPlatform() == kPlatformAmiga ? "Amiga's" : _gameDemo ? "CD demo's" : "DOS CD's",
+            data_dir);
     fprintf(stderr, "SIMON:ready\n");
     if (!sys_init()) {
         return 1;

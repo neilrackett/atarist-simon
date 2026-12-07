@@ -1,0 +1,100 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Demo
+
+# The game's CD demo, which ScummVM's demos page offers as a zip: fetched
+# from ScummVM's server for each run (and kept in GitHub's cache for this
+# repository's runs, to spare that server), converted by tools/convert.py,
+# played on the host (make hostdemo, with the sanitizers: any undefined
+# behaviour stops it), and converted again by the web converter in
+# Pyodide, whose files must be build.sh's byte for byte. The demo goes
+# nowhere else: not into the repository, a release or an artifact.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'tests/host/**'
+      - 'tools/*.py'
+      - 'web/**'
+      - 'extern/stdl'
+      - 'Makefile'
+      - '.github/workflows/demo.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'tests/host/**'
+      - 'tools/*.py'
+      - 'web/**'
+      - 'extern/stdl'
+      - 'Makefile'
+      - '.github/workflows/demo.yml'
+  workflow_dispatch:
+
+# Read-only: it runs code from a contributor's branch too.
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEMO_URL: https://downloads.scummvm.org/frs/demos/agos/simon1-dos-cd-demo-en.zip
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code, and STDL (extern/stdl)
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Keep the demo between runs
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: tmp/demo
+          key: simon1-dos-cd-demo-en
+
+      - name: Fetch the demo from ScummVM
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tmp/demo
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 \
+            -o tmp/demo/simon1-dos-cd-demo-en.zip "$DEMO_URL"
+
+      - name: Convert it
+        # as build.sh does: checked against what Simon plays, by size and
+        # SHA-256, then converted into dist/DATA/DEMO
+        run: python3 -I tools/convert.py tmp/demo dist/DATA
+
+      - name: Play it on the host
+        # the engine built for the host with ASan and UBSan, through the
+        # demo's dungeon, looking at the guard and talking to him
+        run: make hostdemo
+
+      # Before setup-node, so that its pnpm cache has a pnpm to find.
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Convert it in the web converter
+        # its tests convert tmp/demo through Pyodide, as the page does, and
+        # compare every file with dist/DATA/DEMO
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm test

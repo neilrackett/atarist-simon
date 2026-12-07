@@ -9,4 +9,6 @@ build/
 # the game's files, TOS images and test runs
 tmp/
 __pycache__/
+# the web converter's packages
+node_modules/
 .DS_Store

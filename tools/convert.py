@@ -6,16 +6,21 @@ convert.py [--no-speech] SRC OUT
 
 Makes Simon's DATA folder (OUT, usually dist/DATA) from the game's
 own files in SRC: the DOS CD version of Simon the Sorcerer, copied from
-your own CD (usually tmp/Simon1), into OUT/DOSCD; or the Amiga OCS
+your own CD (usually tmp/Simon1), into OUT/DOSCD; the Amiga OCS
 version, the images of your own nine floppy disks or the files copied
-off them (usually tmp/amiga), into OUT/OCS.
+off them (usually tmp/amiga), into OUT/OCS; or the CD's demo, the zip
+ScummVM's demos page has for DOS or for the Acorn, as it is or
+unpacked (usually tmp/demo), into OUT/DEMO.
 
-The DOS CD:
+The DOS CD, and its demo:
 
 1. Checks that SRC holds a version Simon plays: the files ScummVM
    identifies the game by are compared by the MD5 of their first 5000
    bytes, as its detection table does, and then by size and SHA-256.
-   Names are found whatever their case.
+   Names are found whatever their case, in SRC or a folder in it, and
+   by the Acorn's names too (DATA for SIMON.GME, GAMEBASE for GAMEPC,
+   ICONDATA, STRIPPED, EFFECTS and SIMON). A zip, SRC itself or one in
+   SRC where SRC has no SIMON.GME, is unpacked first.
 2. Copies the files the engine reads as they are: SIMON.GME (the zones,
    music, text and tables), GAMEPC, ICON.DAT, TBLLIST and STRIPPED.TXT.
    Their scripts and pictures are big-endian already, which suits a
@@ -56,6 +61,8 @@ import hashlib
 import os
 import shutil
 import sys
+import tempfile
+import zipfile
 
 # its own modules, beside it: python3 -I, as build.sh runs it, leaves
 # the script's folder off the path
@@ -67,24 +74,71 @@ import voc  # noqa: E402
 
 # ScummVM's detection (engines/agos/detection_tables.h): the MD5 of each
 # file's first 5000 bytes, and what Simon has been checked against in
-# full. One version for now: the English DOS CD, ScummVM's "Infocom CD".
+# full, with its sound (which is not in the detection), and the folder
+# in OUT it goes to. SIMON.GME may be one of several.
 VERSIONS = [
     {
         "name": "Simon the Sorcerer, English DOS CD (ScummVM's \"Infocom CD\")",
+        "folder": "DOSCD",
         "files": {
             "GAMEPC": ("c0b948b6821d2140f8b977144f21027a", 29185,
                        "82118800d61fb864ad484b66025f92d3d72332e86a0f9fbe7af5244e246ccb2e"),
             "ICON.DAT": ("22107c24dfb31b66ac503c28a6e20b19", 14361,
                          "91ee65f54e4b3c2db3d2ddba7f67c620db5abc8f9a4c1776f510d72cf07089c5"),
-            "SIMON.GME": ("64f73e94639b63af846ac4a8a94a23d8", 6903345,
-                          "ff9b6a11d86d3a69aadcb6cb35373e8d40111fcc24ca9d499929961871fe968e"),
+            "SIMON.GME": [("64f73e94639b63af846ac4a8a94a23d8", 6903345,
+                           "ff9b6a11d86d3a69aadcb6cb35373e8d40111fcc24ca9d499929961871fe968e")],
             "STRIPPED.TXT": ("f3b27a3fbb45dcd323a48159496e45e8", 252,
                              "1144f845330f4fac726d8cb29219da8830b998ebfbc0df23b5565b60d2e75653"),
             "TBLLIST": ("d198a80de2c59e4a0cd24b98814849e8", 711,
                         "f5b444184eaed239c852ac4ca5b1438a1c077e4cd1efe92469d6bc55816236c0"),
         },
+        "sounds": {
+            "EFFECTS.VOC": (3516600,
+                            "6061ec89ceced509c34776fc53ad229322b17e9e91ac4b618f983a9b7ec92bc2"),
+            "SIMON.VOC": (170329792,
+                          "2ed91cc60cd7a6bb0d0a30e06d749acefecdcfa724dca871f2ef19de52ebbf48"),
+        },
+    },
+    {
+        # the DOS CD demo and the Acorn's (its files the DOS demo's, with
+        # the Acorn's names); the Zork Anthology's has a SIMON.GME of its
+        # own, zone 123's script another
+        "name": "Simon the Sorcerer, English CD demo (ScummVM's DOS or Acorn \"CD Demo\")",
+        "folder": "DEMO",
+        "files": {
+            "GAMEPC": ("425c7d1957699d35abca7e12a08c7422", 30879,
+                       "72ec658efc00c70cf89c07b4d7af8a5c6c8f2a77ea6bef22beca9ba3b14e1bf8"),
+            "ICON.DAT": ("22107c24dfb31b66ac503c28a6e20b19", 14361,
+                         "91ee65f54e4b3c2db3d2ddba7f67c620db5abc8f9a4c1776f510d72cf07089c5"),
+            "SIMON.GME": [("b4a7526ced425ba8ad0d548d0ec69900", 1237886,
+                           "fc092db7bbbd08541104f4492f812d1512478a56261ad018a11303c45413418c"),
+                          ("a8c91fe4f316b3e047d6782811eb1b70", 1236298,
+                           "1556661d51b70da9f968229be6024c12f1cfc59405502bc4c6773b6544c50ac7")],
+            "STRIPPED.TXT": ("d9de7542612d9f4e0819ad0df5eac56b", 252,
+                             "f4201669d68bfece1212829d53ee77d978c3435c10e8bfebf350ee053a9e69aa"),
+            "TBLLIST": ("d198a80de2c59e4a0cd24b98814849e8", 711,
+                        "f5b444184eaed239c852ac4ca5b1438a1c077e4cd1efe92469d6bc55816236c0"),
+        },
+        "sounds": {
+            "EFFECTS.VOC": (489177,
+                            "018f1d4b5fbb9b8a2c708529fd72b0d18e320299a50709b1af10f2a1534a7971"),
+            "SIMON.VOC": (34687810,
+                          "510e50710203b3fccf61bf7f6ca91cb60a5fbfbf683c9520625113de30f55476"),
+        },
     },
 ]
+
+# what each of the CD's files may be called: its own name, then the
+# Acorn CD's
+NAMES = {
+    "SIMON.GME": ("SIMON.GME", "DATA"),
+    "GAMEPC": ("GAMEPC", "GAMEBASE"),
+    "ICON.DAT": ("ICON.DAT", "ICONDATA"),
+    "STRIPPED.TXT": ("STRIPPED.TXT", "STRIPPED"),
+    "TBLLIST": ("TBLLIST",),
+    "EFFECTS.VOC": ("EFFECTS.VOC", "EFFECTS"),
+    "SIMON.VOC": ("SIMON.VOC", "SIMON"),
+}
 
 # the Amiga OCS version, as ScummVM's detection has it ("OCS Floppy"),
 # its names in lower case
@@ -108,15 +162,6 @@ OCS = {
     },
 }
 
-# the sound, checked by size and SHA-256 where it is there (it is not in
-# ScummVM's detection)
-SOUNDS = {
-    "EFFECTS.VOC": (3516600,
-                    "6061ec89ceced509c34776fc53ad229322b17e9e91ac4b618f983a9b7ec92bc2"),
-    "SIMON.VOC": (170329792,
-                  "2ed91cc60cd7a6bb0d0a30e06d749acefecdcfa724dca871f2ef19de52ebbf48"),
-}
-
 # what the engine reads, copied as it is
 COPIED = ["SIMON.GME", "GAMEPC", "ICON.DAT", "TBLLIST", "STRIPPED.TXT"]
 
@@ -127,11 +172,15 @@ def die(msg):
 
 
 def find(src, name):
-    """SRC's file called NAME in any case, or None."""
-    want = name.lower()
-    for f in os.listdir(src):
-        if f.lower() == want and os.path.isfile(os.path.join(src, f)):
-            return os.path.join(src, f)
+    """SRC's file called NAME, or one of the names NAMES gives it, in any
+    case: in SRC itself first, then in its folders, or None."""
+    for want in NAMES.get(name, (name,)):
+        want = want.lower()
+        for top, dirs, files in os.walk(src):
+            dirs.sort()
+            for f in sorted(files):
+                if f.lower() == want:
+                    return os.path.join(top, f)
     return None
 
 
@@ -148,17 +197,23 @@ def sha256(path):
     return h.hexdigest()
 
 
+def choices(want):
+    """The (MD5, size, SHA-256) a file may be: one, or a list of them."""
+    return want if isinstance(want, list) else [want]
+
+
 def is_version(v, first):
     """Whether the files are V's, as ScummVM's detection tells: by the
     MD5 of their first 5000 bytes, FIRST(name)."""
-    return all(hashlib.md5(first(n)).hexdigest() == want[0] for n, want in v["files"].items())
+    return all(hashlib.md5(first(n)).hexdigest() in [c[0] for c in choices(want)]
+               for n, want in v["files"].items())
 
 
 def check(v, size, digest):
     """V's files each the size and SHA-256 it should be, SIZE(name) and
     DIGEST(name), or a message saying which is not."""
-    for n, (_, want_size, want_digest) in v["files"].items():
-        if size(n) != want_size or digest(n) != want_digest:
+    for n, want in v["files"].items():
+        if (size(n), digest(n)) not in [(c[1], c[2]) for c in choices(want)]:
             die("%s is %s's, but not as Simon was checked against "
                 "(size or SHA-256): is the copy damaged?" % (n, v["name"]))
 
@@ -169,7 +224,8 @@ def identify(src):
     for name in VERSIONS[0]["files"]:
         p = find(src, name)
         if p is None:
-            die("no %s in %s: copy the game's files from its CD there" % (name, src))
+            die("no %s in %s: Simon wants the DOS CD's files, the Amiga's disk "
+                "images or the CD demo's zip" % (name, src))
         paths[name] = p
     for v in VERSIONS:
         if is_version(v, lambda n: head(paths[n])):
@@ -200,9 +256,9 @@ def stale(outputs, inputs):
     return False
 
 
-def sound(src, out, with_speech):
+def sound(v, src, out, with_speech):
     here = [os.path.abspath(__file__), voc.__file__]
-    for name, (size, digest) in SOUNDS.items():
+    for name, (size, digest) in v["sounds"].items():
         p = find(src, name)
         if p is None:
             print("convert.py: no %s, so no %s" % (name, "speech" if name == "SIMON.VOC"
@@ -350,13 +406,41 @@ def main(argv):
         sys.stderr.write(__doc__)
         return 2
     src, out = args
+    if os.path.isfile(src) and zipfile.is_zipfile(src):
+        with tempfile.TemporaryDirectory() as tmp:
+            return cd(unzip(src, tmp), out, with_speech)
     if not os.path.isdir(src):
         die("no folder %s" % src)
     if amiga.is_source(src):
         return ocs(src, out)
-    out = os.path.join(out, "DOSCD")
+    if find(src, "SIMON.GME") is None:
+        # a folder with the demo's zip in it, as it was downloaded
+        for f in sorted(os.listdir(src)):
+            z = os.path.join(src, f)
+            if f.lower().endswith(".zip") and zipfile.is_zipfile(z):
+                with tempfile.TemporaryDirectory() as tmp:
+                    return cd(unzip(z, tmp), out, with_speech)
+    return cd(src, out, with_speech)
+
+
+def unzip(path, tmp):
+    """The zip PATH's files, unpacked into TMP, each dated as the zip is,
+    so that a second run finds what it made from them up to date; TMP."""
+    when = os.path.getmtime(path)
+    with zipfile.ZipFile(path) as z:
+        # zipfile keeps each name inside TMP, whatever the zip says
+        z.extractall(tmp)
+    for top, _, files in os.walk(tmp):
+        for f in files:
+            os.utime(os.path.join(top, f), (when, when))
+    return tmp
+
+
+def cd(src, out, with_speech):
+    """The DOS CD, or its demo, in SRC, into OUT/DOSCD or OUT/DEMO."""
     version, paths = identify(src)
     print("convert.py: %s" % version["name"])
+    out = os.path.join(out, version["folder"])
 
     os.makedirs(out, exist_ok=True)
     copied = 0
@@ -366,7 +450,7 @@ def main(argv):
             die("no %s in %s" % (name, src))
         copied += copy(p, out, name)
     print("convert.py: %d of %d files copied into %s" % (copied, len(COPIED), out))
-    sound(src, out, with_speech)
+    sound(version, src, out, with_speech)
     music(paths["SIMON.GME"], out)
     return 0
 

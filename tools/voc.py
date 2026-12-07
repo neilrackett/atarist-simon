@@ -17,18 +17,15 @@ A clip's length at 12,517Hz is worked out from its own length alone
 or not the samples are converted (--no-speech): a machine with no DMA
 sound times each line by it, as the game's scripts wait for its speech.
 
-Resampled through audioop where Python has it (up to 3.12), and by
-linear interpolation in Python where it has not, which takes minutes.
+Resampled by linear interpolation in Python's integers, the same on
+every Python and in Pyodide (the web converter), so each makes the same
+files: about 35 seconds for the CD's speech on a Mac. audioop's ratecv,
+which Python had up to 3.12, rounds its own way, and took 3.
 """
 
 import os
 import struct
 import sys
-
-try:
-    import audioop
-except ImportError:
-    audioop = None
 
 RATE = 12517
 SPEECH_MAX = 15 * 1024 * 1024       # the most in one SPEECHn.DAT
@@ -80,28 +77,21 @@ def out_length(samples, rate):
 
 def resample(raw, rate, n):
     """RAW (unsigned, at RATE) to N signed samples at 12,517Hz."""
-    signed = raw.translate(TO_SIGNED)
-    if audioop is not None:
-        out, _ = audioop.ratecv(signed, 1, 1, rate, RATE, None)
-    else:
-        src = [b - 256 if b > 127 else b for b in signed]
-        last = len(src) - 1
-        step = (rate << 16) // RATE
-        acc = 0
-        vals = []
-        for _ in range(n):
-            j = acc >> 16
-            if j >= last:
-                vals.append(src[last] if last >= 0 else 0)
-            else:
-                f = acc & 0xFFFF
-                a = src[j]
-                vals.append(a + (((src[j + 1] - a) * f) >> 16))
-            acc += step
-        out = bytes(v & 0xFF for v in vals)
-    if len(out) < n:
-        out += bytes(n - len(out))
-    return out[:n]
+    src = [b - 256 if b > 127 else b for b in raw.translate(TO_SIGNED)]
+    last = len(src) - 1
+    step = (rate << 16) // RATE
+    acc = 0
+    vals = []
+    for _ in range(n):
+        j = acc >> 16
+        if j >= last:
+            vals.append(src[last] if last >= 0 else 0)
+        else:
+            f = acc & 0xFFFF
+            a = src[j]
+            vals.append(a + (((src[j + 1] - a) * f) >> 16))
+        acc += step
+    return bytes(v & 0xFF for v in vals)
 
 
 def samples_of(entry):

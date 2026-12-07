@@ -66,12 +66,13 @@ int countSaveGames(void)
     return numSaveGames;
 }
 
-/* AGOSEngine_Simon1's, into a static buffer ("simon1.%.3d") */
+/* AGOSEngine_Simon1's, into a static buffer ("simon1.%.3d"); the
+ * demo's are AGOS's "simon1-demo.%.3d", in eight letters for GEMDOS */
 const char *genSaveName(int slot)
 {
     static char name[16];
 
-    snprintf(name, sizeof(name), "simon1.%03d", slot);
+    snprintf(name, sizeof(name), _gameDemo ? "simondem.%03d" : "simon1.%03d", slot);
     return name;
 }
 

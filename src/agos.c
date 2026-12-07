@@ -557,11 +557,14 @@ void syncSoundSettingsIntern(void)
 }
 
 /* The version: the DOS CD's files in DATA\DOSCD, the Amiga's in
- * DATA\OCS (tools/convert.py puts each there), or the CD's in DATA
- * itself, where an earlier convert.py put them. AMIGA (SIMON.CFG's
- * amiga) takes the Amiga's where DATA has both. The flags are those of
- * ScummVM's detection table, for its "Infocom CD" entry and its
- * English "OCS Floppy" one; the Amiga's GF_CRUNCHED is not among them,
+ * DATA\OCS, the CD demo's in DATA\DEMO (tools/convert.py puts each
+ * there), or the CD's in DATA itself, where an earlier convert.py put
+ * them. AMIGA (SIMON.CFG's amiga) takes the Amiga's where DATA has the
+ * CD's too, and DEMO (its demo) the demo where DATA has either; the demo
+ * is played where DATA has nothing else. The flags are those of
+ * ScummVM's detection table, for its "Infocom CD" entry, its English
+ * "OCS Floppy" one and its DOS "CD Demo" (which AGOS plays as the CD,
+ * but for its saves' names); the Amiga's GF_CRUNCHED is not among them,
  * as convert.py unpacks the files, and names them as the DOS floppy's
  * are named. */
 static bool useCD(void)
@@ -571,6 +574,18 @@ static bool useCD(void)
     }
     _gameFeatures = GF_TALKIE;
     _gamePlatform = kPlatformDOS;
+    _gameDemo = false;
+    return true;
+}
+
+static bool useDemo(void)
+{
+    if (!data_use("DEMO", "SIMON.GME")) {
+        return false;
+    }
+    _gameFeatures = GF_TALKIE;
+    _gamePlatform = kPlatformDOS;
+    _gameDemo = true;
     return true;
 }
 
@@ -581,12 +596,16 @@ static bool useOCS(void)
     }
     _gameFeatures = GF_OLD_BUNDLE | GF_32COLOR | GF_PLANAR;
     _gamePlatform = kPlatformAmiga;
+    _gameDemo = false;
     return true;
 }
 
-bool chooseVersion(bool amiga)
+bool chooseVersion(bool amiga, bool demo)
 {
-    return amiga ? useOCS() || useCD() : useCD() || useOCS();
+    if (demo && useDemo()) {
+        return true;
+    }
+    return (amiga ? useOCS() || useCD() : useCD() || useOCS()) || useDemo();
 }
 
 /* The game's files, as the detection table's entries name them (in

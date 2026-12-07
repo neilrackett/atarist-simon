@@ -53,6 +53,7 @@ static const struct {
     { "speech",       &config.speech       },
     { "subtitles",    &config.subtitles    },
     { "amiga",        &config.amiga        },
+    { "demo",         &config.demo         },
     { "modules",      &config.modules      },
 };
 

@@ -5,7 +5,7 @@ a small engine of its own, written in C, that plays the DOS CD version's
 own data on any ST with 4MB, in 16 colours on an ST and 256 on a TT or a
 Falcon, with its music on the YM2149 and its speech and sound effects on
 the DMA sound of an STE, a TT or a Falcon. It plays the Amiga's OCS
-floppy version's data too. ScummVM's AGOS engine is the
+floppy version's data too, and the CD's demo. ScummVM's AGOS engine is the
 reference for how the game behaves; STDL runs the machine. This file holds
 the rules, the design and what is still to do: read the docs for what
 things are.
@@ -154,6 +154,55 @@ English "OCS Floppy" entry (`GF_OLD_BUNDLE`, `GF_32COLOR`, `GF_PLANAR`,
   and drawing, the pictures, the panel's colours, the icons). The saves
   are as they were, `SIMON1.001` and on, for either version: a save of
   one is not to be loaded in the other.
+
+Added after the Amiga's: **the CD's demo**, ScummVM's DOS "CD Demo"
+entry (`GF_TALKIE`, and `ADGF_DEMO`), which ScummVM's demos page offers
+to download, as `simon1-dos-cd-demo-en.zip`. The Acorn CD's demo there
+is the same files under RISC OS names. AGOS plays it as the CD but for
+its saves' name.
+
+- `convert.py` takes the zip as it is, or its files unpacked under
+  either set of names, checks them as the CD's, and converts them as
+  the CD's into `DATA/DEMO`. Two `SIMON.GME`s are known, ScummVM's and a
+  Zork anthology's, which differ in one script (zone 123's): either is
+  taken.
+- The engine plays it where `DATA` has no other version, or where
+  `SIMON.CFG`'s `demo` asks (`useDemo`). `_gameDemo` stands for
+  `ADGF_DEMO`; its saves are `SIMONDEM.001` and on, AGOS's
+  `simon1-demo` in eight letters.
+- Its intro prints a line for sprite 1, whose box no script sets, with
+  "fred" for its text. AGOS shows it only with subtitles, which the demo
+  does not offer (`GUIO_NOSUBTITLES`), but Simon shows a line's text
+  where its speech is not heard, and `printScreenText` divides by the
+  box's width: a box too narrow for a letter prints nothing.
+- It is the one version a GitHub runner may have: `demo.yml` fetches it
+  from ScummVM's server for each run (kept in GitHub's cache), converts
+  it, and plays it on the host (`make hostdemo`), where any undefined
+  behaviour stops the run. It goes no further: not into the repository,
+  a release or an artifact.
+
+**The web converter** (`web/`), on the pattern of AnnihilaTTion's
+([neilrackett/ataritt-annihilattion](https://github.com/neilrackett/ataritt-annihilattion)):
+Vite, TypeScript and pnpm, and `convert.py` with its modules and
+STDL's `stdlconv.py` run in [Pyodide](https://pyodide.org) in a web
+worker, on the CD's files, the Amiga's disks or the demo's zip dropped
+on the page. Pyodide is pinned in `web/src/core/convert.ts` and
+`web/package.json`: change both. It zips the `DATA` folder with the
+latest `SIMON.TOS` beside it, fetched once a conversion from
+`downloads.neilrackett.com/atarist-simon/SIMON.TOS`, which only
+`labs.neilrackett.com` may fetch; anywhere else, as under `pnpm run
+dev`, the zip has the data alone and the page links to the release.
+Its files are `build.sh`'s byte for byte: its tests convert each
+version found in `tmp` and compare them. The page links to the demo on
+ScummVM's server, which sends no CORS header, so the player downloads
+it and drops it on the page; nothing re-hosts it. `pages.yml`
+publishes it to `gh-pages`.
+
+- Pyodide's Python has no `audioop` (gone from Python 3.13), so
+  `voc.py` resamples by linear interpolation in Python's integers on
+  every Python. The CD's speech converts in about 35 seconds on a Mac,
+  where `audioop` took 3, and its samples differ a little from the
+  earlier converter's: a `DATA` folder from it still plays.
 
 ### Drawing
 
@@ -462,8 +511,10 @@ In order; each step ends running.
    is done (STDL v1.37.0). Still to do: an ST's speed. In Hatari (which
    compares builds, and does not budget a real ST's frame) a TT and a
    Falcon run the first room at the game's speed, and an ST at 98% of
-   it while Simon stands and about 80% where more moves; each new
-   choice of an ST's colours stops it for about 1.3s. The conversion
+   it while Simon stands and about 80% where more moves, and the CD
+   demo's dungeon at about 47% (`tests/demo.txt`, some 97 groups
+   converted a frame); each new choice of an ST's colours stops it for
+   about 1.3s. The conversion
    (`convert_rows`), the sprites, window 4's copy (`displayScreen`) and
    the rows `memcpy` copies take most of a frame (`tests/profile.txt`).
 3. **The interface**: done as far as the first rooms, on the host
@@ -484,9 +535,11 @@ In order; each step ends running.
    (`SIMON.CFG.template`).
 6. **A release**: the picture, the workflows (`pr.yml`, and
    `release.yml`'s rolling `latest`: the program, its settings'
-   template and the converter as `tools.zip`, never the game's data)
-   and the checklist are done. Still to do: the checklist played on a
-   real ST, STE, TT and Falcon.
+   template and the converter as `tools.zip`, never the game's data),
+   the web converter (`pages.yml`) and the checklist are done. Still to
+   do: the checklist played on a real ST, STE, TT and Falcon, and
+   `SIMON.TOS` put on `downloads.neilrackett.com`, where the web
+   converter fetches it.
 7. **The next version**: the other characters' lines on a plain ST,
    where the CD's text does not stand in for the speech (above). They
    could be played on the YM2149 from a timer (a new STDL call, the
@@ -506,3 +559,8 @@ In order; each step ends running.
    room; the intro on an ST, which stops for 40-50 seconds in Hatari,
    its timer still while the colours are chosen again every frame;
    comparing its pictures with ScummVM's; playing it through.
+9. **The CD's demo**: plays its dungeon, on the host (`make hostdemo`,
+   on GitHub too) and in Hatari on an ST, an STE, a TT and a Falcon
+   (`tests/demo.txt`): Simon looks at the guard and talks to him, the
+   speech heard on an STE, a TT and a Falcon. Still to do: playing it
+   to its end, and its speed on an ST (above).

@@ -1,0 +1,34 @@
+# Copyright (C) 2026 Neil Rackett
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# demo: the CD's demo (dist/DATA/DEMO, from ScummVM's demos page through
+# tools/convert.py), chosen by demo = 1 where DATA has the game too, in
+# EmuMD's Hatari, which can move the mouse. It opens in the Goblins'
+# dungeon and gives the pointer once Simon has come in; Simon looks at
+# the guard, then walks up to him to talk, as the host's
+# tests/host/demo.txt. Each room's picture in SIMON.LOG (SIMON:room,
+# with profile on).
+cfg demo = 1
+cfg profile = 1
+cfg seed = 1
+waitfor SIMON:ready
+waitfile SIMON:pointer @DIST@/SIMON.LOG
+sleep 3
+shot
+# Look at, the guard
+mouse 60 153
+lclick
+mouse 238 70
+lclick
+sleep 10
+shot
+# Talk to, the guard
+mouse 20 188
+lclick
+mouse 238 70
+lclick
+sleep 12
+shot
+expect SIMON: the CD demo's version
+expectlog SIMON:pointer
+expectlog SIMON:room 15000
