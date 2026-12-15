@@ -24,7 +24,16 @@ typedef struct {
                          * the game too; 0 */
     long modules;       /* 1: the Amiga's modules on DMA sound; 0: its
                          * music on the YM2149, as on an ST */
+    long music;         /* the DOS versions' music: MUSIC_* */
 } Config;
+
+/* SIMON.CFG's music, by name */
+enum {
+    MUSIC_AUTO,         /* the OPL (MD/SideBlaster) where there is one */
+    MUSIC_YM,           /* the YM2149 */
+    MUSIC_MIDI,         /* the MIDI port, a General MIDI synth */
+    MUSIC_MT32          /* the MIDI port, an MT-32 */
+};
 
 extern Config config;
 

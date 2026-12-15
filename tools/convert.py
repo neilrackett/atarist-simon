@@ -25,7 +25,9 @@ The DOS CD, and its demo:
    music, text and tables), GAMEPC, ICON.DAT, TBLLIST and STRIPPED.TXT.
    Their scripts and pictures are big-endian already, which suits a
    68000; only the GME's index is little-endian, and the engine swaps
-   it when it loads it.
+   it when it loads it. And MT_FM.IBK where there is one (the CD's and
+   the demo's differ): the game's AdLib instruments, for its music on
+   MD/SideBlaster's OPL.
 
 3. Converts the sound effects (EFFECTS.VOC to EFFECTS.DAT) and the
    speech (SIMON.VOC to SPEECH.IDX and SPEECH0.DAT..) to signed samples
@@ -165,6 +167,11 @@ OCS = {
 # what the engine reads, copied as it is
 COPIED = ["SIMON.GME", "GAMEPC", "ICON.DAT", "TBLLIST", "STRIPPED.TXT"]
 
+# the AdLib driver's instruments, copied where they are: "IBK", $1A, and
+# 128 instruments of 16 bytes, then their names
+IBK = "MT_FM.IBK"
+IBK_SIZE = 3204
+
 
 def die(msg):
     sys.stderr.write("convert.py: %s\n" % msg)
@@ -286,6 +293,19 @@ def sound(v, src, out, with_speech):
                 else:
                     print("convert.py: %d speech clips' lengths (%d entries) into "
                           "SPEECH.IDX, no speech" % (k, n))
+
+
+def instruments(src, out):
+    p = find(src, IBK)
+    if p is None:
+        print("convert.py: no %s, so no music on the OPL" % IBK)
+        return
+    with open(p, "rb") as f:
+        head = f.read(4)
+    if head != b"IBK\x1a" or os.path.getsize(p) != IBK_SIZE:
+        die("%s is not an instrument bank as Simon was checked against: "
+            "is the copy damaged?" % IBK)
+    copy(p, out, IBK)
 
 
 def music(gme, out):
@@ -450,6 +470,7 @@ def cd(src, out, with_speech):
             die("no %s in %s" % (name, src))
         copied += copy(p, out, name)
     print("convert.py: %d of %d files copied into %s" % (copied, len(COPIED), out))
+    instruments(src, out)
     sound(version, src, out, with_speech)
     music(paths["SIMON.GME"], out)
     return 0

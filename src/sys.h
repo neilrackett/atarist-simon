@@ -101,6 +101,11 @@ void sys_music_stop(void);
 void sys_music_pause(bool pause);
 /* 0-256, AGOS's: it holds from one track to the next */
 void sys_music_volume(uint volume);
+/* the DOS versions' music played as MIDI, on the OPL or the MIDI port,
+ * rather than as the YM2149's STM: then the music is played by handing
+ * over its GMF track, SIZE bytes at DATA, kept until the next track */
+bool sys_music_midi(void);
+void sys_music_play_gmf(uint track, const uint8 *data, uint32 size);
 void sys_effect_play(uint id);
 void sys_effect_stop(void);
 bool sys_effect_active(void);

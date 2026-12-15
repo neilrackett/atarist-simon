@@ -35,6 +35,15 @@ arranges them for the YM2149's three voices. `tools/gmf.py SIMON.GME
 DIR` writes each track as a MIDI file and an STM, to listen to on the
 computer.
 
+Where the music is played as MIDI (an OPL or the MIDI port,
+`SIMON.CFG`'s `music`), the game reads each GMF track from `SIMON.GME`
+as it plays, and the STM is not used.
+
+`MT_FM.IBK`, copied as it is from the CD or the demo, holds the
+instruments AGOS's AdLib driver gives the OPL: `IBK` and `$1A`, then
+128 instruments of 16 bytes each, then their names, 3,204 bytes in all.
+The CD's and the demo's differ.
+
 ## Sound
 
 `EFFECTS.VOC` and `SIMON.VOC` hold clips of unsigned 8-bit samples at

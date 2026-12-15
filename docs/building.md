@@ -22,6 +22,7 @@ Copy these files from the CD, or from the folder it installed to, into
 | `STRIPPED.TXT` | which TEXT file each string is in |
 | `EFFECTS.VOC` | the sound effects |
 | `SIMON.VOC` | the speech |
+| `MT_FM.IBK` | the instruments for an OPL, MD/SideBlaster's (optional) |
 
 The CD's other files (the installer, the setup program, the drivers) are
 not needed. `tmp/` is ignored by Git: nothing of the game is committed.

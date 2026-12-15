@@ -15,7 +15,8 @@ the CD's free demo, on any ST with 4MB of RAM:
 
 - in 16 colours on an ST or an STE, with 16 more for the panel below the
   room, and in the game's own 256 on a TT or a Falcon, from one program
-- with its music on the YM2149 of every machine
+- with its music on the YM2149 of every machine, or the DOS CD's on an
+  MD/SideBlaster's OPL3 or a MIDI synth
 - with its speech and sound effects on the DMA sound of an STE, a TT or a
   Falcon
 
@@ -89,8 +90,9 @@ the postcard in Simon's pocket. The keys, when it plays:
 
 `SIMON.CFG`, beside the program, sets the volumes, turns the speech off
 or the subtitles on, chooses the Amiga's version or the demo where
-`DATA` has more than one, and plays the Amiga's music on the YM2149
-rather than as modules: `SIMON.CFG.template` has each setting.
+`DATA` has more than one, plays the Amiga's music on the YM2149
+rather than as modules, and sends the CD's music to a MIDI synth:
+`SIMON.CFG.template` has each setting.
 
 ## System requirements
 
@@ -103,6 +105,9 @@ rather than as modules: `SIMON.CFG.template` has each setting.
 - Music on the YM2149 of every machine; speech and sound effects on an
   STE, a TT or a Falcon, which for now are needed to follow what the
   other characters say
+- Optional: the CD's music on an OPL3, the AdLib's, where an
+  MD/SideBlaster cartridge is fitted to a machine with DMA sound, or on
+  a General MIDI synth or an MT-32 on the MIDI port
 
 ## Build
 

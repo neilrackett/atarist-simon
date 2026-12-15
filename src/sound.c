@@ -22,6 +22,7 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "agos.h"
 #include "sys.h"
@@ -225,6 +226,18 @@ void skipSpeech(void)
     }
 }
 
+/* res_snd.cpp: the GMF tracks' sizes, from the original program */
+static const uint16 simon1_gmf_size[35] = {
+    8900, 12166, 2848, 3442, 4034, 4508, 7064, 9730, 6014, 4742,
+    3138, 6570, 5384, 8909, 6457, 16321, 2742, 8968, 4804, 8442,
+    7717, 9444, 5800, 1381, 5660, 6684, 2456, 4744, 2455, 1177,
+    1232, 17256, 5103, 8794, 4884,
+};
+#define GMF_MAX 17256
+
+/* the GMF track, where the machine plays the music as MIDI */
+static uint8 *gmfData;
+
 /* AGOSEngine_Simon1::playMusic, for the DOS CD and the Amiga */
 void playMusic(uint16 music, uint16 track)
 {
@@ -246,8 +259,20 @@ void playMusic(uint16 music, uint16 track)
      * loops when the loop byte in its GMF header is 1
      * (MidiParser_GMF::loadMusic): it is 1 in all 35 of this game's.
      * Here each is converted for the YM2149 to a file of its own,
-     * played by the same number, and looped. */
-    sys_music_play(music, true);
+     * played by the same number, and looped; or, where the machine plays
+     * it as MIDI (the OPL or the MIDI port), it is the track itself. */
+    if (getPlatform() != kPlatformAmiga && music < 35 && sys_music_midi()) {
+        if (gmfData == NULL) {
+            gmfData = (uint8 *)malloc(GMF_MAX);
+        }
+        if (gmfData != NULL) {
+            readGameFile(gmfData, _gameOffsetsPtr[_musicIndexBase + music],
+                         simon1_gmf_size[music]);
+            sys_music_play_gmf(music, gmfData, simon1_gmf_size[music]);
+        }
+    } else {
+        sys_music_play(music, true);
+    }
     if (musicPaused || _musicMuted) {
         sys_music_pause(true);
     }

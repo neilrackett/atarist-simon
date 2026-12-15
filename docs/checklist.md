@@ -54,6 +54,14 @@ machine, with its TOS and its hard disk driver.
 - [ ] `speech = 0` in `SIMON.CFG`: the speech not heard, Simon's
       replies shown as text; `subtitles = 1`: his replies' text shown
       while they are heard
+- [ ] With an MD/SideBlaster fitted to an STE, a TT or a Falcon, and
+      `MT_FM.IBK` in `DATA\DOSCD`: `SIMON.LOG` says the music is on its
+      OPL, the music plays under the speech and the effects, and P, M,
+      + and - work on it. Note its level against the speech
+- [ ] `music = midi` with a General MIDI synth on the MIDI port, and
+      `music = mt32` with an MT-32: the music plays on it, and P, M, +
+      and - work on it. A room change changes the track
+- [ ] `music = ym` with an MD/SideBlaster fitted: the YM2149 plays it
 
 ## Saving and loading
 

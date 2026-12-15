@@ -3,9 +3,10 @@
 Simon is a Simon the Sorcerer engine for the Atari ST, TT and Falcon:
 a small engine of its own, written in C, that plays the DOS CD version's
 own data on any ST with 4MB, in 16 colours on an ST and 256 on a TT or a
-Falcon, with its music on the YM2149 and its speech and sound effects on
-the DMA sound of an STE, a TT or a Falcon. It plays the Amiga's OCS
-floppy version's data too, and the CD's demo. ScummVM's AGOS engine is the
+Falcon, with its music on the YM2149, an OPL3 or a MIDI synth, and its
+speech and sound effects on the DMA sound of an STE, a TT or a Falcon.
+It plays the Amiga's OCS floppy version's data too, and the CD's demo.
+ScummVM's AGOS engine is the
 reference for how the game behaves; STDL runs the machine. This file holds
 the rules, the design and what is still to do: read the docs for what
 things are.
@@ -399,6 +400,43 @@ compare with ScummVM's.
   35 are). The Amiga's version plays its own tunes the same way on a
   plain ST, each looped from its start, as ScummVM's ProTracker player
   wraps at the end of the order list.
+- **The CD's music as MIDI**, where `SIMON.CFG`'s `music` asks for it
+  (`auto`, `midi` or `mt32`; `ym` never does). `sound.c` reads the
+  track's GMF from `SIMON.GME` (its size from AGOS's
+  `simon1_gmf_size`, 17K at most) and `gmf.c` plays it, after AGOS's
+  `MidiParser_GMF`: the header's tempo, the loop, an end found by size.
+  A VBL routine of its own (`music_vbl`) runs it to `_hz_200`'s time.
+  The main line sets `busy` while it changes the track, the volume or
+  the pause, and the VBL leaves the chip and the port alone meanwhile.
+  Music volume is AGOS's 0-192, made 0-255 for both.
+  - **The OPL** (`auto`): MD/SideBlaster's OPL3, through STDL's
+    `STDL_OplOwnMix` and `STDL_OplRead` (STDL's OPL, not in a release
+    yet: Outstanding, 4), where its
+    cookie is there and the effects' ring plays. Its mix, 12,517Hz mono,
+    is read into the ring first, and the speech and effects are added to
+    it. `adlib_drv.c` is AGOS's Simon AdLib driver, from ScummVM: the
+    game's instruments, `MT_FM.IBK` (3,204 bytes, which `convert.py`
+    copies from the CD or the demo), rhythm mode, six melodic channels.
+    It writes the chip through `STDL_OplWrite`, with `STDL_OplDelay`
+    between events, so they keep their spacing inside a VBL. With no
+    `MT_FM.IBK`, or no cookie, or no ring, it plays the YM2149.
+    Recorded in EmuMD on an STE (docs/testing.md): tune 7 from the
+    start, speech and effects over it, none late or starved. It is
+    quieter than the YM2149's version: tune 7's rms is about a quarter
+    of it. The tracks differ, from 2.2 to 7.6 of 128 rms, rendered on
+    the host. A gain would cost a pass over every sample, so it is left
+    as AGOS has it until someone listens.
+  - **The MIDI port** (`midi`, `mt32`), on any machine: the events go
+    into a 1K ring, which the VBL writes to the ACIA at `$FFFC04`, 32
+    bytes a tick at most, waiting on each byte's TDRE. A 31,250 baud
+    port takes 320us a byte. `midi` sends General MIDI's on at the
+    start, maps programs through ScummVM's MT-32 to GM table (not on
+    channel 10's drums) and drops the MT-32's SysEx. `mt32` sends them
+    as the GMF has them. Both set up channels 2-9 as AGOS does at each
+    track, and scale each channel's CC7 by the music's volume. Pausing
+    sends all notes off. Checked in Hatari's `--midi-out`: 552 notes in
+    80 seconds of tune 7, every message whole. Nobody has heard it on
+    a synth.
 - **The Amiga's modules themselves** on a DMA machine: STDL's module
   player (`STDL_Module`, STDL v1.38.0) on its four voices at 6,258Hz
   (`MOD_RATE`), the DMA's lowest rate; a Falcon, which has none so low,
@@ -527,6 +565,11 @@ In order; each step ends running.
    STE, a TT and a Falcon, recorded in Hatari (`tests/sound.txt`) and
    found in the recording, in the host's order and at its intervals.
    Nobody has listened to the YM2149's arrangement of the music yet.
+   The CD's music as MIDI, on MD/SideBlaster's OPL3 or the MIDI port
+   (Sound, above), runs in EmuMD and Hatari. Still to do: STDL's OPL
+   released in a tag and moved to here (the submodule is on STDL's
+   `sideblaster` branch until then); listening to it on an OPL and on
+   a synth, and its level against the speech; a real MD/SideBlaster.
 5. **Saving and loading**: done. AGOS's own: the postcard's screen and
    Alt or Ctrl with a digit, to `SIMON1.001`.. beside the program,
    checked in Hatari on an ST, a TT and a Falcon (`tests/save.txt`).

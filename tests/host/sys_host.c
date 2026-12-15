@@ -684,6 +684,15 @@ void sys_music_play(uint track, bool loop)
     }
 }
 
+bool sys_music_midi(void)
+{
+    return false;
+}
+
+void sys_music_play_gmf(uint track, const uint8 *data, uint32 size)
+{
+}
+
 void sys_music_stop(void)
 {
 }

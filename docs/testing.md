@@ -129,6 +129,37 @@ rm dist/SIMON.TOS && STCMD_NO_TTY=1 stcmd make     # stripped again
 `hatari_profile.py` lists the functions that took the most cycles, each
 with its own and with what it called.
 
+## The music as MIDI
+
+No script covers it yet: both need more than Hatari.
+
+**The OPL3.** [EmuMD](https://github.com/neilrackett/emumd) runs
+MD/SideBlaster's firmware beside Hatari. From an MD/SideBlaster
+checkout, with `dist` as drive C:
+
+```
+emu/emumd/tools/mdfw run --machine ste --harddrive /path/to/simon/dist \
+    -- --memsize 4 --auto 'C:\SIMON.TOS'
+```
+
+Esc leaves the cartridge's screen for the desktop, and Simon starts.
+`-O pads=emu/pads.txt` connects a pad, which leaves it by itself after
+10 seconds. `SIMON.LOG` says `music on MD/SideBlaster's OPL, in the DMA's
+mix`. A plain ST has no DMA for the mix, so it plays the YM2149.
+`--headless --frames 5500 --record simon.avi -- --fast-forward off`
+records the intro: the firmware's OPL keeps time only in real time.
+
+**The MIDI port.** `music = midi` or `mt32` in `SIMON.CFG`, and a Hatari
+that writes MIDI to a file, such as EmuMD's:
+
+```
+hatari --midi-in /dev/null --midi-out midi.out dist/SIMON.TOS
+```
+
+Without `--midi-in`, Hatari opens Linux's MIDI device for input, and on
+a Mac that fails and turns MIDI off. `midi.out` is the bytes the port
+sent, with no timing.
+
 ## On the host
 
 The engine also builds for the computer it is written on, headless,

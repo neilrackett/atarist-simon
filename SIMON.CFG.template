@@ -16,6 +16,15 @@ demo = 0
 # on an STE, a TT or a Falcon; 0: their YM2149 versions, as on an ST
 modules = 1
 
+# where the CD's music is played (the Amiga's version ignores it):
+#   auto  on MD/SideBlaster's OPL3 where the cartridge is fitted and
+#         the machine has DMA sound, mixed with the speech and the
+#         effects; on the YM2149 everywhere else
+#   ym    on the YM2149, always
+#   midi  on the MIDI port, for a General MIDI synth
+#   mt32  on the MIDI port, for a Roland MT-32 or compatible
+music = auto
+
 # the music's volume, 0 to 256 (0 turns it off); + and - change it as
 # the game plays, and M turns it off and on
 music_volume = 192

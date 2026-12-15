@@ -40,21 +40,27 @@ static char *trim(char *s)
     return s;
 }
 
-/* the settings: a name and where its number goes */
+/* music's values, by name */
+static const char *const music_names[] = { "auto", "ym", "midi", "mt32", NULL };
+
+/* the settings: a name and where its number goes; a setting with names
+ * takes one of them, and its number is the name's place */
 static const struct {
     const char *name;
     long *value;
+    const char *const *names;
 } settings[] = {
-    { "profile",      &config.profile      },
-    { "trace",        &config.trace        },
-    { "seed",         &config.seed         },
-    { "music_volume", &config.music_volume },
-    { "sfx_volume",   &config.sfx_volume   },
-    { "speech",       &config.speech       },
-    { "subtitles",    &config.subtitles    },
-    { "amiga",        &config.amiga        },
-    { "demo",         &config.demo         },
-    { "modules",      &config.modules      },
+    { "profile",      &config.profile,       NULL },
+    { "trace",        &config.trace,         NULL },
+    { "seed",         &config.seed,          NULL },
+    { "music_volume", &config.music_volume,  NULL },
+    { "sfx_volume",   &config.sfx_volume,    NULL },
+    { "speech",       &config.speech,        NULL },
+    { "subtitles",    &config.subtitles,     NULL },
+    { "amiga",        &config.amiga,         NULL },
+    { "demo",         &config.demo,          NULL },
+    { "modules",      &config.modules,       NULL },
+    { "music",        &config.music,         music_names },
 };
 
 int config_read(const char *path, char *bad, int badlen)
@@ -87,8 +93,21 @@ int config_read(const char *path, char *bad, int badlen)
         value = trim(eq + 1);
         for (i = 0; i < sizeof(settings) / sizeof(settings[0]); i++) {
             if (strcmp(name, settings[i].name) == 0) {
-                *settings[i].value = strtol(value, NULL, 0);
-                n++;
+                const char *const *v = settings[i].names;
+
+                if (v == NULL) {
+                    *settings[i].value = strtol(value, NULL, 0);
+                    n++;
+                    break;
+                }
+                for (; *v != NULL && strcmp(*v, value) != 0; v++) {
+                }
+                if (*v != NULL) {
+                    *settings[i].value = v - settings[i].names;
+                    n++;
+                } else if (bad[0] == '\0') {
+                    snprintf(bad, (size_t)badlen, "%s = %s", name, value);
+                }
                 break;
             }
         }
