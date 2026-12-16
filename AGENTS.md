@@ -424,8 +424,9 @@ compare with ScummVM's.
     start, speech and effects over it, none late or starved. It is
     quieter than the YM2149's version: tune 7's rms is about a quarter
     of it. The tracks differ, from 2.2 to 7.6 of 128 rms, rendered on
-    the host. A gain would cost a pass over every sample, so it is left
-    as AGOS has it until someone listens.
+    the host. Heard on a real Mega STE and TT with MD/SideBlaster
+    (2026-12-15), under the intro's speech, it sounds right, so it is
+    left as AGOS has it, with no gain.
   - **The MIDI port** (`midi`, `mt32`), on any machine: the events go
     into a 1K ring, which the VBL writes to the ACIA at `$FFFC04`, 32
     bytes a tick at most, waiting on each byte's TDRE. A 31,250 baud
@@ -568,8 +569,8 @@ In order; each step ends running.
    The CD's music as MIDI, on MD/SideBlaster's OPL3 or the MIDI port
    (Sound, above), runs in EmuMD and Hatari. Still to do: STDL's OPL
    released in a tag and moved to here (the submodule is on STDL's
-   `sideblaster` branch until then); listening to it on an OPL and on
-   a synth, and its level against the speech; a real MD/SideBlaster.
+   `sideblaster` branch until then); listening to it on a synth. On a
+   real MD/SideBlaster, on a Mega STE and a TT, it sounds right.
 5. **Saving and loading**: done. AGOS's own: the postcard's screen and
    Alt or Ctrl with a digit, to `SIMON1.001`.. beside the program,
    checked in Hatari on an ST, a TT and a Falcon (`tests/save.txt`).
