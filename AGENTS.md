@@ -567,10 +567,9 @@ In order; each step ends running.
    found in the recording, in the host's order and at its intervals.
    Nobody has listened to the YM2149's arrangement of the music yet.
    The CD's music as MIDI, on MD/SideBlaster's OPL3 or the MIDI port
-   (Sound, above), runs in EmuMD and Hatari. Still to do: STDL's OPL
-   released in a tag and moved to here (the submodule is on STDL's
-   `sideblaster` branch until then); listening to it on a synth. On a
-   real MD/SideBlaster, on a Mega STE and a TT, it sounds right.
+   (Sound, above), runs in EmuMD and Hatari, with STDL's OPL from
+   v1.42.0. On a real MD/SideBlaster, on a Mega STE and a TT, it sounds
+   right. Still to do: listening to it on a synth.
 5. **Saving and loading**: done. AGOS's own: the postcard's screen and
    Alt or Ctrl with a digit, to `SIMON1.001`.. beside the program,
    checked in Hatari on an ST, a TT and a Falcon (`tests/save.txt`).
