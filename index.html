@@ -1,0 +1,147 @@
+<!doctype html>
+<!-- Copyright (C) 2026 Neil Rackett -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+	<title>Simon ST | Simon the Sorcerer data converter for the Atari ST, TT &amp; Falcon</title>
+	<meta name="description" content="Converts Simon the Sorcerer's data for Simon ST, the Simon the Sorcerer engine for the Atari ST, TT and Falcon" />
+
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="Simon ST" />
+	<meta property="og:title" content="Simon ST | Simon the Sorcerer data converter for the Atari ST, TT &amp; Falcon" />
+	<meta property="og:description" content="Drop the DOS CD's files, the Amiga's disk images or the free CD demo on the page and get back the files Simon ST plays on an Atari ST, TT or Falcon. Runs entirely in your browser." />
+
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:site" content="@neilrackett" />
+	<meta name="twitter:creator" content="@neilrackett" />
+
+	<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet" />
+	<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+	<meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)" />
+
+	<script>
+		try {
+			const choice = localStorage.getItem('simon-theme');
+			if (choice === 'dark' || choice === 'light') {
+				document.documentElement.dataset.theme = choice;
+			}
+		} catch { }
+	</script>
+  <script type="module" crossorigin src="/atarist-simon/assets/index-cyTLvCh2.js"></script>
+  <link rel="stylesheet" crossorigin href="/atarist-simon/assets/index-BxSMEhrV.css">
+</head>
+
+<body>
+	<main>
+		<header>
+			<h1>Simon ST</h1>
+			<button type="button" id="theme">system</button>
+			<div class="intro">
+				<p class="semibold">
+					Welcome to the data converter for
+					<a href="https://github.com/neilrackett/atarist-simon" target="_blank">Simon ST</a>,
+					the Simon the Sorcerer engine for the Atari ST, TT and Falcon.
+				</p>
+				<p>
+					Simon the Sorcerer is still copyright of its owners, so Simon ST comes
+					without its data: it plays the game's own, converted for the Atari from
+					one of these:
+				</p>
+				<ul>
+					<li>
+						<strong>The DOS CD version</strong>: drop the CD's files, or a folder
+						holding them
+					</li>
+					<li>
+						<strong>The Amiga's version</strong>: drop the images of its nine
+						floppy disks, or the files copied off them
+					</li>
+					<li>
+						<strong>The CD demo</strong>, if you have neither: download
+						<a href="https://downloads.scummvm.org/frs/demos/agos/simon1-dos-cd-demo-en.zip"><code>simon1-dos-cd-demo-en.zip</code></a>
+						from <a href="https://www.scummvm.org/demos/" target="_blank">ScummVM's demos page</a>
+						and drop it here as it is. The Acorn's CD demo there is the same data
+					</li>
+				</ul>
+				<p>
+					You'll get a <code>SIMON</code> folder with the files in its
+					<code>DATA</code> folder, and beside it <code>SIMON.TOS</code>, the
+					latest build.
+				</p>
+				<p>
+					The conversion runs the same Python as a build on a Mac or Linux, and makes
+					the same files. The first time, it downloads about 10MB of Python. The demo
+					converts in about 20 seconds, and the CD, with its speech, in about a minute.
+				</p>
+				<p>
+					Everything happens in this browser. Your files are never uploaded.
+				</p>
+			</div>
+		</header>
+
+		<p class="option">
+			<label>
+				<input type="checkbox" id="no-speech" />
+				Leave out the speech: for a plain ST, which cannot play it, or a small
+				disk. The CD's speech is 98MB; its lengths are kept, to time the lines.
+			</label>
+		</p>
+
+		<section id="drop" class="drop" tabindex="0" aria-label="Add the game's files">
+			<p class="drop-main">Drop the game's files, a folder or the demo's zip here</p>
+			<p class="drop-sub">
+				<button type="button" id="choose" class="link">or click here to choose files</button>
+				&middot;
+				<button type="button" id="choose-folder" class="link">choose a folder</button>
+			</p>
+			<p class="drop-format">
+				The DOS CD's <code>SIMON.GME</code>, <code>GAMEPC</code>, <code>ICON.DAT</code>,
+				<code>TBLLIST</code>, <code>STRIPPED.TXT</code>, <code>EFFECTS.VOC</code> and
+				<code>SIMON.VOC</code> (and <code>MT_FM.IBK</code>, for an OPL3); the Amiga's nine
+				ADF images; or the demo's zip
+			</p>
+			<input type="file" id="picker" multiple hidden />
+			<input type="file" id="folder-picker" webkitdirectory hidden />
+		</section>
+
+		<ul id="steps" class="slots"></ul>
+
+		<div id="messages" class="messages" role="status" aria-live="polite"></div>
+
+		<section class="actions">
+			<button type="button" id="convert" hidden>Convert again</button>
+			<button type="button" id="save" hidden>Save to a folder&hellip;</button>
+			<button type="button" id="reset" class="link" hidden>Start again</button>
+		</section>
+
+		<footer>
+			<p>
+				Python runs in this browser through
+				<a href="https://pyodide.org" target="_blank">Pyodide</a>
+				under <a href="https://www.mozilla.org/en-US/MPL/2.0/" target="_blank">MPL-2.0</a>
+			</p>
+			<p>
+				The demo is ScummVM's to offer: you download it from their server, and this
+				page neither hosts nor keeps it
+			</p>
+			<p>
+				Simon the Sorcerer is the copyright and trademark of its owners;
+				this is not affiliated with or endorsed by them
+			</p>
+			<p>
+				Simon ST is <a href="https://github.com/neilrackett/atarist-simon" target="_blank">free software</a>
+				by <a href="https://neilrackett.com" target="_blank">Neil Rackett</a>
+				under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank">GPL-3.0-or-later</a>
+			</p>
+		</footer>
+	</main>
+</body>
+
+</html>
