@@ -22,6 +22,9 @@
  * it is struck again. A note's volume is its instrument's carrier level
  * scaled by its velocity, as the game's driver does, then by the music's
  * volume, as ScummVM's user volume does; channel volume is not used.
+ * Then it is BOOST steps louder than either, because MD/SideBlaster's mix
+ * leaves room for all 18 of an OPL3's channels, and Simon's music uses
+ * nine.
  *
  * Every register write goes through a shadow and is made only when the
  * value changes, but for a key off forced at a stop.
@@ -35,6 +38,13 @@
 #define MELODIC     6           /* OPL channels 0-5; 6-8 are the drums' */
 #define RHYTHM_CH   9           /* MIDI's drum channel, counted from 0 */
 #define NO_FREQ     0xFFFF
+
+/* 12 steps of 0.75dB, 9dB. Rendered through the firmware's dbopl at its
+ * scale, the 35 tracks went from rms 4.4 of 128 to 12.1, about the
+ * speech's 11, with peaks still below the firmware's soft knee (96) but
+ * on the loudest track. Heard on hardware as AGOS has it, the music was
+ * very quiet under the speech */
+#define BOOST       12
 
 /* the drums, as ScummVM numbers them (OplInstrumentRhythmType) */
 enum { RT_NONE, RT_HIHAT, RT_CYMBAL, RT_TOMTOM, RT_SNARE, RT_BASS };
@@ -161,6 +171,9 @@ static uint8 level(const Note *n, uint8 op)
     }
     v = (uint8)(STDL_MulU16(vel | 0x80, 0x3F - inst) >> 8);
     v = (uint8)(STDL_MulU16(v, user_volume) >> 8);
+    if (v != 0) {
+        v += BOOST;             /* silent stays silent: the music off */
+    }
     if (v > 0x3F) {
         v = 0x3F;
     }

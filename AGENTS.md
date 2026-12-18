@@ -421,12 +421,24 @@ compare with ScummVM's.
     between events, so they keep their spacing inside a VBL. With no
     `MT_FM.IBK`, or no cookie, or no ring, it plays the YM2149.
     Recorded in EmuMD on an STE (docs/testing.md): tune 7 from the
-    start, speech and effects over it, none late or starved. It is
-    quieter than the YM2149's version: tune 7's rms is about a quarter
-    of it. The tracks differ, from 2.2 to 7.6 of 128 rms, rendered on
-    the host. Heard on a real Mega STE and TT with MD/SideBlaster
-    (2026-12-15), under the intro's speech, it sounds right, so it is
-    left as AGOS has it, with no gain.
+    start, speech and effects over it, none late or starved.
+  - **Its level** (`BOOST` in `adlib_drv.c`). On a real Mega STE and
+    TT with MD/SideBlaster it played right, but very quietly under the
+    speech (2026-12-18). As AGOS has it, the 35 tracks average rms 4.4
+    of 128 (2.0 to 7.0), and tune 7 a quarter of the YM2149's version,
+    against the speech's 11. Those levels were rendered on the host, through
+    `adlib_drv.c` and `gmf.c` driving md-sideblaster's
+    `rp/src/opl/dbopl.c` at its 25,033Hz and scale (`>> 7`).
+    MD/SideBlaster's mix leaves room for all 18 of an OPL3's channels,
+    and this music uses nine.
+    - `level()` now adds 12 steps (9dB) to every heard operator but a
+      silent one, so the music off stays off.
+    - The tracks then average rms 12.1, and tune 7 is three quarters of
+      the YM2149's version.
+    - Only the loudest track, 33, reaches the firmware's soft knee:
+      peaks of 106 of 128, in 0.007% of its samples.
+    - 16 steps would match the YM2149's version, but its peaks of 120
+      would clip in the sum with the speech's 103.
   - **The MIDI port** (`midi`, `mt32`), on any machine: the events go
     into a 1K ring, which the VBL writes to the ACIA at `$FFFC04`, 32
     bytes a tick at most, waiting on each byte's TDRE. A 31,250 baud
