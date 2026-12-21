@@ -6,7 +6,7 @@ Simon the Sorcerer for the Atari ST, TT & Falcon, by [Neil Rackett](https://neil
 
 ## Introduction
 
-Simon ST is an engine that enables you to play Simon the Sorcerer on any computer in the Atari ST family using data from your original DOS CD (demo or full) or Amiga floppies.
+Simon ST is an engine that enables you to play Simon the Sorcerer on any computer in the Atari ST family using data from your original DOS CD (demo or full) or Amiga floppies, complete with full speech and original music! 
 
 ## Installing
 
