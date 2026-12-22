@@ -6,9 +6,9 @@ Simon the Sorcerer for the Atari ST, TT & Falcon, by [Neil Rackett](https://neil
 
 ## Introduction
 
-Simon the Sorcerer (Adventure Soft, 1993) finally arrives on the on the Atari ST!
+Simon the Sorcerer (Adventure Soft, 1993) finally arrives on the Atari ST!
 
-Simon ST is an engine that enables you to play as everyone's favourite teenage sorceror on your Atari ST, TT or Falcon using the data from your original DOS CD (demo or full) or Amiga floppies, complete with full speech and original music! 
+Simon ST is an engine that enables you to play as everyone's favourite teenage sorcerer on your Atari ST, TT or Falcon using the data from your original DOS CD (demo or full) or Amiga floppies, complete with full speech and original music! 
 
 ## Installing
 
