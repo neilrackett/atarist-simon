@@ -12,7 +12,7 @@ Simon ST is an engine that enables you to play as everyone's favourite teenage s
 
 ## Installing
 
-Simon ST require data from the original DOS CD or Amiga floppies. The easiest way to convert it is [in your browser](http://labs.neilrackett.com/atarist-simon):
+Simon ST requires data from the original DOS CD or Amiga floppies. The easiest way to convert it is [in your browser](http://labs.neilrackett.com/atarist-simon):
 
 1. Drop the the Amiga floppy images or [the demo zip](https://downloads.scummvm.org/frs/demos/agos/simon1-dos-cd-demo-en.zip) on the [data converter](https://labs.neilrackett.com/atarist-simon/), which gives you everything you need to start playing
 1. Copy the folder to your Atari's hard disk and run `SIMON.TOS`
