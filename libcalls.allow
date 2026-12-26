@@ -34,3 +34,9 @@ vga.o vc61 __mulsi3 2               # Simon 1 has its own vc61
 # the profile's line (SIMON.CFG's profile = 1), once each 10 seconds
 sys_atari.o profile_log __udivsi3 3
 sys_atari.o profile_log __umodsi3 2
+
+# the start-up logo, shared with other games: the page's size and a
+# row's place, once as it is drawn and once as it is cleared away
+nr_logo.o start __mulsi3 1
+nr_logo.o stamp __mulsi3 1
+nr_logo.o finish __mulsi3 1

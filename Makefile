@@ -60,7 +60,8 @@ LINK    = -nostdlib -L$(CMINI)/lib -Wl,--traditional-format \
           $(CMINI)/lib/crt0.o
 
 # every engine file; sys_atari.c and sys_sound.c are the machine, main.c
-# the start
+# the start, and nr_logo.c the start-up logo, the same two files as in
+# other games
 SRCS    = $(wildcard src/*.c)
 OBJS    = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
 
@@ -134,7 +135,7 @@ HOSTCC     ?= cc
 HOSTCFLAGS  = -std=gnu99 -g -O1 -Wall -Wextra -Wno-unused-parameter \
               -fsanitize=address,undefined -fno-omit-frame-pointer \
               -Isrc -Itests/host -I$(STDL)/include -I$(GEN)
-HOSTSRCS    = $(filter-out src/main.c src/sys_atari.c src/sys_sound.c,$(SRCS)) \
+HOSTSRCS    = $(filter-out src/main.c src/sys_atari.c src/sys_sound.c src/nr_logo.c,$(SRCS)) \
               $(wildcard tests/host/*.c)
 HOSTOBJS    = $(patsubst %.c,$(BUILD)/host/%.o,$(HOSTSRCS))
 HOSTPROG    = $(BUILD)/host/simon

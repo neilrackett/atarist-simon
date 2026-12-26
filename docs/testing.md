@@ -164,9 +164,10 @@ sent, with no timing.
 
 The engine also builds for the computer it is written on, headless,
 with ASan and UBSan: the same files, with `tests/host` standing in for
-the machine (`main.c`, `sys_atari.c` and `sys_sound.c` left out). It is how the engine
-is checked against ScummVM, and a quicker way than any emulator to see
-a picture. It reads the game's files from `dist/DATA` (`make data`).
+the machine (`main.c`, `sys_atari.c`, `sys_sound.c` and `nr_logo.c` left
+out). It is how the engine is checked against ScummVM, and a quicker way
+than any emulator to see a picture. It reads the game's files from
+`dist/DATA` (`make data`).
 
 ```
 make host                                  # build/host/simon

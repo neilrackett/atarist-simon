@@ -43,6 +43,7 @@
 #include "sys.h"
 #include "quant.h"
 #include "sys_sound.h"
+#include "nr_logo.h"
 
 uint32 sys_frames;
 
@@ -224,6 +225,8 @@ bool sys_init(void)
     page = 0;
     mouse_x = 160;
     mouse_y = 100;
+    /* the nr_ logo while the game loads, until the first sys_present */
+    nr_logo_start(0);
     sys_log("SIMON: %d planes, %d pages", deep ? 8 : 4, pages);
     sys_sound_init();
     return true;
@@ -232,6 +235,9 @@ bool sys_init(void)
 void sys_quit(void)
 {
     if (screen != NULL) {
+        /* stopped by an error while it loads: the logo's colours would go
+         * on over the desktop's, and the message */
+        nr_logo_finish();
         sys_sound_quit();
         screen = NULL;
         STDL_Quit();
@@ -897,6 +903,11 @@ void sys_present(void)
     uint32 groups[2] = { 0, 0 };
     uint32 t0;
     bool gap = false;
+
+    /* the engine first gets here once it has loaded what it starts with:
+     * the logo, which sys_init started, is over. After that this does
+     * nothing */
+    nr_logo_finish();
 
     /* the sound's reading, on every pass of the engine's loop: on a
      * machine slower than the game it does not sleep in sys_delay when
